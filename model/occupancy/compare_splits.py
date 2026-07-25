@@ -36,24 +36,30 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 # rescues that collapse - i.e. whether the full model can "notice" the
 # occupancy level has changed and adapt, where the baseline could not.
 
-models_dir = os.path.join(project_root, "data", "models")
+models_dir = os.path.join(project_root, "data", "models", "occupancy")
+covid19_dir = os.path.join(project_root, "data", "models", "covid19")
+post_covid19_dir = os.path.join(project_root, "data", "models", "post_covid19")
+baseline_dir = os.path.join(project_root, "data", "models", "baseline")
 plot_dir = os.path.join(project_root, "plots", "occupancy", "compare_splits")
 
+# Each entry's source folder mirrors where that script's own models_dir
+# points (data/models/<folder> per model/<folder>/), since this script
+# pulls predictions written by four different training scripts.
 pred_files = {
-    ("PRIMARY (test 2024)", "XGBoost"):       "occupancy_predictions_2024_xgboost_all_data.csv",
-    ("PRIMARY (test 2024)", "Random Forest"): "occupancy_predictions_2024_randomforest_all_data.csv",
-    ("COVID-19 (test 2020)", "XGBoost"):       "covid19_predictions_2020_xgboost.csv",
-    ("COVID-19 (test 2020)", "Random Forest"): "covid19_predictions_2020_randomforest.csv",
-    ("post-COVID (test 2022-24)", "XGBoost"):       "post_covid19_predictions_2022_2024_xgboost.csv",
-    ("post-COVID (test 2022-24)", "Random Forest"): "post_covid19_predictions_2022_2024_randomforest.csv",
+    ("PRIMARY (test 2024)", "XGBoost"):       (models_dir, "occupancy_predictions_2024_xgboost_all_data.csv"),
+    ("PRIMARY (test 2024)", "Random Forest"): (models_dir, "occupancy_predictions_2024_randomforest_all_data.csv"),
+    ("COVID-19 (test 2020)", "XGBoost"):       (covid19_dir, "covid19_predictions_2020_xgboost.csv"),
+    ("COVID-19 (test 2020)", "Random Forest"): (covid19_dir, "covid19_predictions_2020_randomforest.csv"),
+    ("post-COVID (test 2022-24)", "XGBoost"):       (post_covid19_dir, "post_covid19_predictions_2022_2024_xgboost.csv"),
+    ("post-COVID (test 2022-24)", "Random Forest"): (post_covid19_dir, "post_covid19_predictions_2022_2024_randomforest.csv"),
 }
 
 rows = []
 missing = []
-for (split_label, model_label), filename in pred_files.items():
-    path = os.path.join(models_dir, filename)
+for (split_label, model_label), (src_dir, filename) in pred_files.items():
+    path = os.path.join(src_dir, filename)
     if not os.path.exists(path):
-        missing.append(filename)
+        missing.append(path)
         continue
     df = pd.read_csv(path, index_col=0)
     mae = mean_absolute_error(df["actual"], df["predicted"])
@@ -71,7 +77,7 @@ for (split_label, model_label), filename in pred_files.items():
 if missing:
     print("WARNING: some prediction files were not found (run the corresponding training script first):")
     for m in missing:
-        print(f"  - {os.path.join(models_dir, m)}")
+        print(f"  - {m}")
     print("  (If you ran occupancy/xgboost_model.py or randomforest_model.py with "
           "EXCLUDE_MISMATCHES=True, the filename will end in _no_mismatches instead "
           "of _all_data - rename it or re-run without that env var set.)")
@@ -99,7 +105,7 @@ print(f"\nSaved: {out_path}")
 # Head-to-head against the baseline (no-lag) 3-way comparison, if it exists,
 # so the "does lag/rolling rescue the COVID-19 collapse?" question can be
 # read straight off one table.
-baseline_compare_path = os.path.join(models_dir, "baseline_all_splits_comparison.csv")
+baseline_compare_path = os.path.join(baseline_dir, "baseline_all_splits_comparison.csv")
 if os.path.exists(baseline_compare_path):
     baseline_compare_df = pd.read_csv(baseline_compare_path)
     merged = compare_df.merge(

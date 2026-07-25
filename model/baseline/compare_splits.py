@@ -35,7 +35,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 # period - i.e. whether removing lag/rolling features costs more, less, or
 # about the same across a normal year gap vs a genuine demand-regime change.
 
-models_dir = os.path.join(project_root, "data", "models")
+models_dir = os.path.join(project_root, "data", "models", "baseline")
 plot_dir = os.path.join(project_root, "plots", "baseline", "compare_splits")
 
 pred_files = {

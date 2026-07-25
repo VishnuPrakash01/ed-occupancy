@@ -23,7 +23,7 @@ from xgboost import XGBRegressor
 
 plot_dir = os.path.join(project_root, "plots", "post_covid19", "xgboost")
 data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models")
+models_dir = os.path.join(project_root, "data", "models", "post_covid19")
 os.makedirs(models_dir, exist_ok=True)
 predict_hours_ahead = 1
 
