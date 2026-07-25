@@ -12,11 +12,8 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-# eda_raw_patient_data.py - raw synthetic patient attendance data
-# (TriageCategory dataset - the sole dataset used going forward per the
-# supervisor meeting; formerly eda_new_raw_patient_data.py, renamed once
-# the old pre-TriageCategory dataset was archived to old_dataset/). Also
-# investigates the lack-of-seasonality issue raised in the supervisor
+# eda_raw_patient_data.py - raw patient attendance data (with TriageCategory).
+# Also investigates the lack-of-seasonality issue raised in the supervisor
 # meeting: "Box plots revealed that features lacked distinct seasonality
 # effects, with values appearing very similar across time."
 #
@@ -50,7 +47,7 @@ season_order = ["SPRING", "SUMMER", "AUTUMN", "WINTER"]
 seasonality_cols = ["TTC_minutes", "TTT_minutes", "HoursinEd", "Age", "Admitted"]
 
 # 1. basic summary
-section("NEW RAW PATIENT DATA — SUMMARY (student dataset, seasonality investigation)")
+section("RAW PATIENT DATA — SUMMARY (seasonality investigation)")
 print(f"Rows   : {df.shape[0]:,}")
 print(f"Columns: {df.shape[1]}")
 print(f"Year range: {df['year'].min()} to {df['year'].max()}  "
@@ -86,7 +83,7 @@ if covid_year in year_counts.index:
         arrowprops=dict(arrowstyle="->", color="#c0392b", lw=1.5),
     )
 
-ax.set_title("Patient Arrivals by Year (new dataset)", fontsize=16, fontweight="bold")
+ax.set_title("Patient Arrivals by Year", fontsize=16, fontweight="bold")
 ax.set_xlabel("Year", fontsize=12)
 ax.set_ylabel("Patient Count", fontsize=12)
 ax.grid(axis="y", alpha=0.4)
@@ -237,7 +234,7 @@ top_complaints = df["PresentingComplaint_base"].value_counts().head(15)
 print(top_complaints)
 plt.figure(figsize=(10, 7))
 sns.barplot(x=top_complaints.values, y=top_complaints.index, color="steelblue")
-plt.title("Top 15 Presenting Complaints (new dataset)")
+plt.title("Top 15 Presenting Complaints")
 plt.tight_layout()
 save_plot(plot_dir, "07_presenting_complaints.png")
 
@@ -247,7 +244,7 @@ zone_counts = df["EdLocationName_base"].value_counts()
 print(zone_counts)
 plt.figure(figsize=(10, 6))
 sns.barplot(x=zone_counts.values, y=zone_counts.index, color="teal")
-plt.title("Patient Volume by ED Zone (new dataset)")
+plt.title("Patient Volume by ED Zone")
 plt.tight_layout()
 save_plot(plot_dir, "08_ed_zone_breakdown.png")
 

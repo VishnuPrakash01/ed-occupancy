@@ -13,32 +13,20 @@ import matplotlib.pyplot as plt
 """
 data.py
 Loads the primary data sources and produces the merged dataset used by the
-rest of the pipeline.
-
-Per the supervisor meeting (Alison - "only the new dataset going forward"),
-this script now runs the new (TriageCategory) synthetic dataset ONLY. The
-original pre-TriageCategory dataset pipeline has been archived to
-old_dataset/src/data.py (self-contained, unchanged behaviour) for
-reproducibility - it is no longer run as part of this main pipeline.
+rest of the pipeline: the raw patient dataset (with TriageCategory).
 
 Section order:
-    1. Load patient data (new/student dataset with TriageCategory)
+    1. Load patient data (with TriageCategory)
     2. Load actual rota staff data   (Jul 2024 - Jan 2025)
     3. Load full backfilled staffing (2014 - 2024)
-    4. Merge + save: new_patient_df (TriageCategory) + full staff
-
-Output file names keep the "_with_triagecategory" suffix (rather than being
-renamed to the old dataset's plain names) since those exact names are
-already threaded through every downstream model/doc reference
-(occupancy_with_triage/, baseline_with_triagecategory/, etc.) - renaming
-would be a large mechanical change unrelated to this consolidation.
+    4. Merge + save: patient data (TriageCategory) + full staff
 """
 
 staff_path      = "../data/raw/staff_coverage_daily_aggregates.csv"
 full_staff_path = "../data/generated/staff_coverage_backfilled.csv"
 
 """
-1. RAW PATIENT DATA (new dataset, TriageCategory)
+1. RAW PATIENT DATA (with TriageCategory)
 """
 
 new_patient_path = "../data/raw/synthetic_dataset_student_20260713(in).csv"
@@ -114,7 +102,7 @@ print(f"                Date range: {full_staff_df['date'].min().date()} to {ful
 print(f"                Nulls: {full_staff_df.isnull().sum().to_dict()}")
 
 """
-4. MERGE + SAVE: new_patient_df (TriageCategory) + full_staff_df
+4. MERGE + SAVE: patient data (TriageCategory) + full_staff_df
 Left join - retains all patient rows. Staffing values repeat for all
 patients on the same calendar day.
 """

@@ -3,13 +3,9 @@ covid19/_data.py
 Shared feature engineering + time-based train/val/test split for the
 COVID-19 subset occupancy models (XGBoost and Random Forest).
 
-Renamed from model/covid19_with_triage/ - now the only COVID-19 subset
-model in the active pipeline (dataset consolidation - see src/main.py
-docstring), so the "_with_triage" suffix was dropped. Includes the six
-hourly TriageCategory arrival-count columns (arrivals_triage_1.0 ...
-arrivals_triage_5.0, arrivals_triage_UNKNOWN - UNKNOWN dominates pre-2017,
-see features.py header) in feature_cols. The old pre-TriageCategory version
-is archived at old_dataset/model/covid19/_data.py.
+Includes the six hourly TriageCategory arrival-count columns
+(arrivals_triage_1.0 ... arrivals_triage_5.0, arrivals_triage_UNKNOWN -
+UNKNOWN dominates pre-2017, see features.py header) in feature_cols.
 
 Reads data/processed/processed_hourly_occupancy_with_triagecategory.csv
 (preprocessing.py step 10) - season/day_name are already label-encoded

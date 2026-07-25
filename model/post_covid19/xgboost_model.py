@@ -19,11 +19,6 @@ from xgboost import XGBRegressor
 # data only (train 2014-2018, val 2019), then tested on the post-pandemic
 # recovery years (2022-2024), with 2020-2021 deliberately excluded.
 #
-# Renamed from model/post_covid19_with_triage/ - now the only post-COVID
-# recovery model in the active pipeline (dataset consolidation - see
-# src/main.py docstring), so the "_with_triage" suffix was dropped. The old
-# pre-TriageCategory version is archived at old_dataset/model/post_covid19/.
-#
 # Time-based split: Train 2014-2018, Val 2019, Test 2022-2024
 
 plot_dir = os.path.join(project_root, "plots", "post_covid19", "xgboost")

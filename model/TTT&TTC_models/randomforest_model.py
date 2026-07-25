@@ -15,23 +15,14 @@ from sklearn.metrics import mean_absolute_error, r2_score
 from sklearn.ensemble import RandomForestRegressor
 
 # TTT&TTC_models/randomforest_model.py - Random Forest for TTC/TTT (raw +
-# log-transformed), TriageCategory-enabled dataset.
-# Renamed from model/baseline_with_triagecategory/ - TTC/TTT prediction is a
-# separate task from model/baseline/ (the no-lag-feature occupancy model),
-# so this folder is named TTT&TTC_models/ to avoid the two "baseline" names
-# colliding.
+# log-transformed) on the raw patient dataset (with TriageCategory).
+# TTC/TTT prediction is a separate task from model/baseline/ (the
+# no-lag-feature occupancy model), so this folder is named TTT&TTC_models/
+# to avoid the two "baseline" names colliding.
 #
-# Mirrors old_dataset/model/baseline/randomforest_model.py exactly, except
-# data_path points at processed_merged_dataset_with_triagecategory.csv
-# (new_patient_df). TriageCategory (and its "UNKNOWN" pre-2017 bucket,
-# label-encoded in preprocessing.py) is picked up as a feature automatically -
+# TriageCategory (and its "UNKNOWN" pre-2017 bucket, label-encoded in
+# preprocessing.py) is picked up as a feature automatically -
 # feature_columns is every column except the excluded target/date ones.
-#
-# CAVEAT: new_patient_df is an independently regenerated synthetic run, not
-# old_patient_df + a TriageCategory column (see data.py section 2 / features.py
-# header). A performance difference against old_dataset/model/baseline/
-# reflects the whole regeneration, not a clean ablation of TriageCategory
-# alone - treat this as a separate run to compare, not a controlled A/B test.
 
 plot_dir = os.path.join(project_root, "plots/model/TTT&TTC_models", "randomforest")
 data_path = os.path.join(project_root, "data", "processed", "processed_merged_dataset_with_triagecategory.csv")

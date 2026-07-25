@@ -39,16 +39,8 @@ def derive_time_bin_from_hour(hour_series: pd.Series, uppercase: bool = True) ->
 
 # ---------------------------------------------------------------------------
 # preprocessing.py
-# Cleans and engineers features from the merged patient + staffing dataset.
-#
-# Per the supervisor meeting (Alison - "only the new dataset going
-# forward"), this script now runs the new (TriageCategory) dataset ONLY.
-# The original pre-TriageCategory dataset run has been archived to
-# old_dataset/src/preprocessing.py (self-contained, unchanged behaviour) for
-# reproducibility - it is no longer run as part of this main pipeline. That
-# archived copy keeps its own earlier time_bin logic untouched, since it's
-# frozen for reproducibility of the original analysis, not the agreed
-# going-forward standard.
+# Cleans and engineers features from the merged patient + staffing dataset
+# (the raw patient dataset, with TriageCategory).
 #
 # Steps (preprocess_merged_dataset):
 #   1. Drop irrelevant columns
@@ -61,10 +53,8 @@ def derive_time_bin_from_hour(hour_series: pd.Series, uppercase: bool = True) ->
 #   5. Log-transform target variables
 #   6. Label-encode categoricals
 #
-# Output file name keeps the "_with_triagecategory" suffix (see data.py
-# header note) rather than being renamed to the old dataset's plain name:
-#   processed_merged_dataset_with_triagecategory.csv - read by
-#   model/baseline_with_triagecategory/
+# Output: processed_merged_dataset_with_triagecategory.csv - read by
+# model/TTT&TTC_models/.
 # ---------------------------------------------------------------------------
 
 
@@ -88,7 +78,7 @@ def preprocess_merged_dataset(df, output_path):
 
     # -----------------------------------------------------------------
     # 1b. HANDLE MISSING VALUES
-    # Genuine gaps in the TriageCategory dataset - not a bug, see data.py
+    # Genuine gaps in the raw patient dataset - not a bug, see data.py
     # section 1 / features.py header for why:
     #   TTC_minutes/TTT_minutes: can't train on a missing target -> drop row
     #   TriageCategory: missing pre-2017 (electronic capture started 2017)
@@ -262,15 +252,13 @@ processed_df_with_triagecategory, label_encoders_with_triagecategory = preproces
 )
 
 # ---------------------------------------------------------------------------
-# 10. PREPROCESS HOURLY OCCUPANCY DATA (occupancy_with_triage / covid19_with_triage
-#     / post_covid19_with_triage models). features.py writes
+# 10. PREPROCESS HOURLY OCCUPANCY DATA (model/occupancy/, model/covid19/,
+#     model/post_covid19/, model/triage_occupancy/). features.py writes
 #     hourly_occupancy_with_triagecategory.csv directly, with no cleaning
 #     pass - this mirrors the same drop/dedup/encode treatment used above
 #     for the patient-level merge.
 #
-# Output file name keeps the "_with_triagecategory" suffix (see data.py
-# header note):
-#   hourly_occupancy_with_triagecategory.csv -> processed_hourly_occupancy_with_triagecategory.csv
+# Output: hourly_occupancy_with_triagecategory.csv -> processed_hourly_occupancy_with_triagecategory.csv
 # ---------------------------------------------------------------------------
 
 def preprocess_hourly_occupancy(hourly_path, output_path):

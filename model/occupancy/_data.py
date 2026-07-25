@@ -8,13 +8,9 @@ Reads data/processed/processed_hourly_occupancy_with_triagecategory.csv
 (preprocessing.py step 10) - season/day_name are already label-encoded
 there, so no encoding happens here.
 
-Renamed from model/occupancy_with_triage/ - now the only occupancy dataset
-in the active pipeline (dataset consolidation - see src/main.py docstring),
-so the "_with_triage" suffix was dropped. Includes the six hourly
-TriageCategory arrival-count columns (arrivals_triage_1.0 ...
-arrivals_triage_5.0, arrivals_triage_UNKNOWN - UNKNOWN dominates pre-2017,
-see features.py header) in feature_cols. The old pre-TriageCategory version
-of this model is archived at old_dataset/model/occupancy/_data.py.
+Includes the six hourly TriageCategory arrival-count columns
+(arrivals_triage_1.0 ... arrivals_triage_5.0, arrivals_triage_UNKNOWN -
+UNKNOWN dominates pre-2017, see features.py header) in feature_cols.
 
 time_split()/evaluate()/the lag-and-rolling-feature block used to be
 defined locally here (identically to model/covid19, model/post_covid19,

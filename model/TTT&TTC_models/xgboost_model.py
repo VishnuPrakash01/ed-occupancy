@@ -15,24 +15,14 @@ from sklearn.metrics import mean_absolute_error, r2_score
 from xgboost import XGBRegressor
 
 # TTT&TTC_models/xgboost_model.py - XGBoost for TTC/TTT (Time-to-Clinician /
-# Time-to-Treatment, raw + log-transformed), TriageCategory-enabled dataset.
-# Renamed from model/baseline_with_triagecategory/ - TTC/TTT prediction is a
-# separate task from model/baseline/ (the no-lag-feature occupancy model),
-# so this folder is named TTT&TTC_models/ to avoid the two "baseline" names
-# colliding.
+# Time-to-Treatment, raw + log-transformed) on the raw patient dataset
+# (with TriageCategory). TTC/TTT prediction is a separate task from
+# model/baseline/ (the no-lag-feature occupancy model), so this folder is
+# named TTT&TTC_models/ to avoid the two "baseline" names colliding.
 #
-# Mirrors old_dataset/model/baseline/xgboost_model.py exactly, except
-# data_path points at processed_merged_dataset_with_triagecategory.csv
-# (new_patient_df). No other code differs: feature_columns is built
-# generically as "every column except the excluded target/date ones", so
-# TriageCategory is picked up as a feature automatically since it isn't in
-# exclude_cols.
-#
-# CAVEAT: new_patient_df is an independently regenerated synthetic run, not
-# old_patient_df + a TriageCategory column (see data.py section 2 / features.py
-# header). A performance difference against old_dataset/model/baseline/
-# reflects the whole regeneration, not a clean ablation of TriageCategory
-# alone - treat this as a separate run to compare, not a controlled A/B test.
+# feature_columns is built generically as "every column except the excluded
+# target/date ones", so TriageCategory is picked up as a feature
+# automatically since it isn't in exclude_cols.
 
 plot_dir = os.path.join(project_root, "plots/model/TTT&TTC_models", "xgboost")
 data_path = os.path.join(project_root, "data", "processed", "processed_merged_dataset_with_triagecategory.csv")

@@ -17,11 +17,6 @@ from sklearn.ensemble import RandomForestRegressor
 # covid19/randomforest_model.py - COVID-19 subset occupancy model,
 # Random Forest counterpart to xgboost_model.py in this folder.
 #
-# Renamed from model/covid19_with_triage/ - now the only COVID-19 subset
-# model in the active pipeline (dataset consolidation - see src/main.py
-# docstring), so the "_with_triage" suffix was dropped. The old
-# pre-TriageCategory version is archived at old_dataset/model/covid19/.
-#
 # Time-based split: Train 2014-2018, Val 2019, Test 2020
 
 plot_dir = os.path.join(project_root, "plots", "covid19", "randomforest")

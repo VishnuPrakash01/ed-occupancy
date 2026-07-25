@@ -22,11 +22,6 @@ from sklearn.ensemble import RandomForestRegressor
 # feature set including lag/rolling occupancy history and hourly
 # TriageCategory arrival-count features.
 #
-# Renamed from model/occupancy_with_triage/ - now the only occupancy model
-# in the active pipeline (dataset consolidation - see src/main.py
-# docstring), so the "_with_triage" suffix was dropped. The old
-# pre-TriageCategory version is archived at old_dataset/model/occupancy/.
-#
 # Time-based split: Train 2014-2022, Val 2023, Test 2024
 
 plot_dir = os.path.join(project_root, "plots", "occupancy", "randomforest")

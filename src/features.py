@@ -3,15 +3,10 @@ from data import new_patient_df
 
 # ---------------------------------------------------------------------------
 # features.py
-# Computes hourly ED occupancy (patients physically present at each hour).
+# Computes hourly ED occupancy (patients physically present at each hour)
+# from the raw patient dataset (with TriageCategory).
 #
-# Per the supervisor meeting (Alison - "only the new dataset going
-# forward"), this script now runs new_patient_df (TriageCategory) ONLY. The
-# original pre-TriageCategory dataset run has been archived to
-# old_dataset/src/features.py (self-contained, unchanged behaviour) for
-# reproducibility - it is no longer run as part of this main pipeline.
-#
-#   occupancy_with_triagecategory (new_patient_df, TriageCategory added,
+#   occupancy_with_triagecategory (patient data, TriageCategory added,
 #                                   DATE fixed 2026-07-13)
 #     -> data/processed/hourly_occupancy_with_triagecategory.csv
 #     -> data/processed/patient_with_occupancy_with_triagecategory.csv
@@ -21,9 +16,6 @@ from data import new_patient_df
 #     those rows are bucketed into an explicit arrivals_triage_UNKNOWN column
 #     rather than dropped, so the gap stays visible instead of being silently
 #     absorbed into the totals.
-#
-# Output file names keep the "_with_triagecategory" suffix (see data.py
-# header note) rather than being renamed to the old dataset's plain names.
 #
 # Method: Sweep-line algorithm
 #   +1 event at arrival_hour, -1 event at departure_hour.
@@ -261,8 +253,7 @@ def build_hourly_occupancy(patient_df, hourly_output_path, patient_output_path, 
 
 
 # ---------------------------------------------------------------------------
-# BUILD: occupancy_with_triagecategory (new_patient_df)
-# Output file names keep the "_with_triagecategory" suffix (see header note).
+# BUILD: occupancy_with_triagecategory
 # ---------------------------------------------------------------------------
 
 print("=" * 70)

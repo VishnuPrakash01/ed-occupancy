@@ -13,9 +13,7 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 
 # eda_occupancy.py - hourly occupancy series, the primary modelling dataset
-# Reads the TriageCategory dataset (the sole dataset used going forward per
-# the supervisor meeting). The old pre-TriageCategory version of this script
-# is archived at old_dataset/eda/eda_occupancy.py.
+# Reads the raw patient dataset (with TriageCategory).
 
 plot_dir = os.path.join(project_root, "plots", "eda", "occupancy")
 data_path = os.path.join(project_root, "data", "processed", "hourly_occupancy_with_triagecategory.csv")

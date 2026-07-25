@@ -10,14 +10,7 @@ Project structure:
   model/  - TTT&TTC_models/, baseline/, occupancy/, covid19/, post_covid19/
             (each: xgboost_model.py + randomforest_model.py, standalone)
 
-Dataset consolidation (supervisor meeting - Alison: "only the new dataset
-going forward"): this pipeline now runs the TriageCategory synthetic
-dataset ONLY. The original pre-TriageCategory dataset pipeline (src/,
-eda/, model/, plots/) has been archived to old_dataset/ (self-contained,
-unchanged behaviour, run via old_dataset/src/main.py) for reproducibility -
-data/ stays shared between the two, not duplicated. The "_with_triage"
-suffixes on model folders were dropped in the July 2026 reorg since there's
-now only one active dataset - see below for the renamed structure.
+This pipeline runs against the raw patient dataset (with TriageCategory).
 
 Pipeline order:
   0. backfill_staff.py  Generate full 2014-2024 staffing from rota + 1.6% decay

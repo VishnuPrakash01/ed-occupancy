@@ -22,11 +22,6 @@ from xgboost import XGBRegressor
 # TriageCategory arrival-count features (arrivals_triage_1.0 ...
 # arrivals_triage_5.0, arrivals_triage_UNKNOWN).
 #
-# Renamed from model/occupancy_with_triage/ - now the only occupancy model
-# in the active pipeline (dataset consolidation - see src/main.py
-# docstring), so the "_with_triage" suffix was dropped. The old
-# pre-TriageCategory version is archived at old_dataset/model/occupancy/.
-#
 # Time-based split: Train 2014-2022, Val 2023, Test 2024
 
 plot_dir = os.path.join(project_root, "plots", "occupancy", "xgboost")

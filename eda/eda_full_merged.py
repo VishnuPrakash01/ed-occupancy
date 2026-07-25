@@ -13,9 +13,7 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 
 # eda_full_merged.py - cleaned patient + staffing merge (post preprocessing.py)
-# Reads the TriageCategory dataset (the sole dataset used going forward per
-# the supervisor meeting). The old pre-TriageCategory version of this script
-# is archived at old_dataset/eda/eda_full_merged.py.
+# Reads the raw patient dataset (with TriageCategory).
 
 plot_dir = os.path.join(project_root, "plots", "eda", "full_merged")
 data_path = os.path.join(project_root, "data", "processed", "processed_merged_dataset_with_triagecategory.csv")
