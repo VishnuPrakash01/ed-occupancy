@@ -1,0 +1,10 @@
+# Pinned to the versions actually used to produce the results in this repo
+# (Python 3.14.5, from .venv/pyvenv.cfg). Install with:
+#   python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.txt
+pandas==3.0.3
+numpy==2.4.6
+matplotlib==3.10.9
+seaborn==0.13.2
+scikit-learn==1.8.0
+xgboost==3.2.0
+joblib==1.5.3

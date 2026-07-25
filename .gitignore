@@ -1,0 +1,51 @@
+# --- Environments ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# --- IDE ---
+.idea/
+.vscode/
+
+# --- Data & generated outputs (not tracked - see README "Data" section) ---
+# Raw/merged/processed CSVs are large (~2GB) and regenerable by running the
+# pipeline (src/main.py) against the raw dataset, which itself isn't
+# committed here for the same reason plus it isn't ours to redistribute.
+data/
+plots/
+*.joblib
+*.png
+*.jpg
+
+# --- Archived duplicate pipeline (pre-TriageCategory dataset) ---
+# Kept locally for reproducibility, not pushed - see old_dataset/ for the
+# full self-contained copy if needed; it duplicates everything under src/,
+# eda/, model/ for a dataset version that's no longer in active use.
+old_dataset/
+
+# --- Personal / non-code files at project root ---
+# CV, poster, and the external HIQA report - not part of the reproducible
+# pipeline. Track these separately (e.g. a personal drive) if needed.
+VISHNUPRAKASH_LAKSHMANAN.pdf
+VISHNU_PRAKASH.pptx
+VISHNU_PRAKASH_updated.pptx
+WS2-Data_Analysis.pdf
+
+# --- Third-party reference material under MDs/ ---
+# Only the user's own writing (Chapter drafts, methodology, style guide,
+# Project_Memory.md) is tracked from MDs/ - see the negation rules below.
+# Everything else in MDs/ (converted/attached copies of other people's
+# papers and reports) is excluded: redistributing full third-party text in
+# a public repo isn't appropriate regardless of code-cleanliness goals.
+MDs/*
+!MDs/Chapter1_Introduction.md
+!MDs/Chapter1_Introduction.docx
+!MDs/Chapter3_Methodology.md
+!MDs/Math_Writing_Style_Guide.md
+!MDs/Project_Memory.md
+
+# --- Empty placeholder folders (kept locally, nothing to track yet) ---
+references/
+reports/
