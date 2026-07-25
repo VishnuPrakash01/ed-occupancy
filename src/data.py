@@ -29,30 +29,30 @@ full_staff_path = "../data/generated/staff_coverage_backfilled.csv"
 1. RAW PATIENT DATA (with TriageCategory)
 """
 
-new_patient_path = "../data/raw/synthetic_dataset_student_20260713(in).csv"
-new_patient_df = pd.read_csv(new_patient_path, low_memory=False)
+patient_path = "../data/raw/synthetic_dataset_student_20260713(in).csv"
+patient_df = pd.read_csv(patient_path, low_memory=False)
 
-print(f"[new_patient_df] {new_patient_df.shape[0]:,} rows x {new_patient_df.shape[1]} columns")
-print(f"                 Columns: {list(new_patient_df.columns)}")
+print(f"[patient_df] {patient_df.shape[0]:,} rows x {patient_df.shape[1]} columns")
+print(f"                 Columns: {list(patient_df.columns)}")
 
-date_populated = new_patient_df["DATE"].notnull().sum()
-date_missing_pct = 100 * (1 - date_populated / len(new_patient_df))
-print(f"                 DATE populated: {date_populated:,} of {len(new_patient_df):,} rows "
+date_populated = patient_df["DATE"].notnull().sum()
+date_missing_pct = 100 * (1 - date_populated / len(patient_df))
+print(f"                 DATE populated: {date_populated:,} of {len(patient_df):,} rows "
       f"({date_missing_pct:.1f}% missing)")
 
-new_patient_df["DATE"] = pd.to_datetime(new_patient_df["DATE"], format="mixed", dayfirst=False)
-new_patient_df["date"] = new_patient_df["DATE"].dt.normalize()
+patient_df["DATE"] = pd.to_datetime(patient_df["DATE"], format="mixed", dayfirst=False)
+patient_df["date"] = patient_df["DATE"].dt.normalize()
 
-date_year_match_pct  = 100 * (new_patient_df["DATE"].dt.year == new_patient_df["year"]).mean()
-date_month_match_pct = 100 * (new_patient_df["DATE"].dt.month == new_patient_df["month"]).mean()
-date_hour_match_pct  = 100 * (new_patient_df["DATE"].dt.hour == new_patient_df["hour"]).mean()
-print(f"                 DATE range: {new_patient_df['DATE'].min().date()} to {new_patient_df['DATE'].max().date()}")
+date_year_match_pct  = 100 * (patient_df["DATE"].dt.year == patient_df["year"]).mean()
+date_month_match_pct = 100 * (patient_df["DATE"].dt.month == patient_df["month"]).mean()
+date_hour_match_pct  = 100 * (patient_df["DATE"].dt.hour == patient_df["hour"]).mean()
+print(f"                 DATE range: {patient_df['DATE'].min().date()} to {patient_df['DATE'].max().date()}")
 print(f"                 DATE vs year/month/hour columns consistency: "
       f"{date_year_match_pct:.1f}% / {date_month_match_pct:.1f}% / {date_hour_match_pct:.1f}%")
 
-if "TriageCategory" in new_patient_df.columns:
+if "TriageCategory" in patient_df.columns:
     triage_missing_by_year = (
-        new_patient_df.groupby("year")["TriageCategory"]
+        patient_df.groupby("year")["TriageCategory"]
         .apply(lambda s: s.isnull().mean() * 100)
         .round(1)
     )
@@ -68,7 +68,7 @@ if "TriageCategory" in new_patient_df.columns:
     plt.tight_layout()
     save_plot(os.path.join(project_root, "plots", "data"), "triage_category_missing_by_year.png")
 
-missing_pct = (new_patient_df.isnull().sum() / len(new_patient_df) * 100)
+missing_pct = (patient_df.isnull().sum() / len(patient_df) * 100)
 missing_report = missing_pct[missing_pct > 0].sort_values(ascending=False)
 print(f"\n[missing_report] Columns with missing values:")
 print(missing_report.round(2).to_string() if not missing_report.empty else "None")
@@ -108,7 +108,7 @@ patients on the same calendar day.
 """
 
 merged_full_staff_df_with_triagecategory = pd.merge(
-    new_patient_df,
+    patient_df,
     full_staff_df,
     on="date",
     how="left",

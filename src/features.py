@@ -1,5 +1,5 @@
 import pandas as pd
-from data import new_patient_df
+from data import patient_df
 
 # ---------------------------------------------------------------------------
 # features.py
@@ -257,11 +257,11 @@ def build_hourly_occupancy(patient_df, hourly_output_path, patient_output_path, 
 # ---------------------------------------------------------------------------
 
 print("=" * 70)
-print("BUILDING: occupancy_with_triagecategory (new_patient_df)")
+print("BUILDING: occupancy_with_triagecategory")
 print("=" * 70)
 
 hourly_with_triagecategory, patients_with_triagecategory = build_hourly_occupancy(
-    new_patient_df,
+    patient_df,
     hourly_output_path="../data/processed/hourly_occupancy_with_triagecategory.csv",
     patient_output_path="../data/processed/patient_with_occupancy_with_triagecategory.csv",
     include_triage=True,
