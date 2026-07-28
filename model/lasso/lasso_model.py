@@ -17,15 +17,17 @@ import joblib
 from sklearn.linear_model import Lasso
 from sklearn.preprocessing import StandardScaler
 
-# occupancy/lasso_model.py
+# lasso/lasso_model.py
 #
 # Sparse-model comparison point requested by Alison O'Connor (meeting) to
 # reconcile the Literature Review chapter (which argues for sparse
 # regressors / shallow decision trees, not XGBoost/Random Forest) with the
-# actual modelling work, without a major LR rewrite: Lasso is a standard,
-# citable sparse baseline, so this script adds it as a third model on the
-# SAME PRIMARY split and feature set as xgboost_model.py /
-# randomforest_model.py, for direct comparison.
+# actual modelling work: Lasso is a standard, citable sparse baseline, so
+# this script adds it as a third model on the SAME PRIMARY split and
+# feature set as occupancy/xgboost_model.py / occupancy/randomforest_model.py,
+# for direct comparison. Kept in its own folder (moved out of occupancy/)
+# so the Lasso work can be developed further without crowding the
+# occupancy/ folder.
 #
 # Lasso is scale-sensitive (the L1 penalty shrinks raw coefficient
 # magnitudes, so features on different scales get penalised unevenly) -
@@ -43,11 +45,11 @@ from sklearn.preprocessing import StandardScaler
 # feature usually gets some nonzero importance, just small).
 #
 # Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as
-# xgboost_model.py / randomforest_model.py).
+# occupancy/xgboost_model.py / occupancy/randomforest_model.py).
 
-plot_dir = os.path.join(project_root, "plots", "occupancy", "lasso")
+plot_dir = os.path.join(project_root, "plots", "lasso")
 data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "occupancy")
+models_dir = os.path.join(project_root, "data", "models", "lasso")
 os.makedirs(models_dir, exist_ok=True)
 predict_hours_ahead = 1
 
@@ -190,23 +192,23 @@ test_out["actual"] = y_test.values
 test_out["predicted"] = test_pred
 test_out["error"] = test_out["actual"] - test_out["predicted"]
 
-out_path = os.path.join(models_dir, f"occupancy_predictions_{max(test_years)}_lasso.csv")
+out_path = os.path.join(models_dir, f"lasso_predictions_{max(test_years)}.csv")
 test_out.to_csv(out_path)
 print(f"\nSaved: {out_path}")
 
 # Persist model + scaler + coefficients + meta
-model_path = os.path.join(models_dir, "occupancy_lasso_model.joblib")
+model_path = os.path.join(models_dir, "lasso_model.joblib")
 joblib.dump(best_model, model_path)
-scaler_path = os.path.join(models_dir, "occupancy_lasso_scaler.joblib")
+scaler_path = os.path.join(models_dir, "lasso_scaler.joblib")
 joblib.dump(scaler, scaler_path)
 
-alpha_sweep_path = os.path.join(models_dir, "occupancy_lasso_alpha_sweep.csv")
+alpha_sweep_path = os.path.join(models_dir, "lasso_alpha_sweep.csv")
 alpha_df.to_csv(alpha_sweep_path, index=False)
 
-coefs_path = os.path.join(models_dir, "occupancy_lasso_coefficients.csv")
+coefs_path = os.path.join(models_dir, "lasso_coefficients.csv")
 coefs.to_csv(coefs_path, index=False)
 
-meta_path = os.path.join(models_dir, "occupancy_lasso_model_meta.json")
+meta_path = os.path.join(models_dir, "lasso_model_meta.json")
 with open(meta_path, "w") as f:
     json.dump({
         "feature_cols": feature_cols, "predict_hours_ahead": predict_hours_ahead,
@@ -223,4 +225,4 @@ print(f"Saved alpha sweep: {alpha_sweep_path}")
 print(f"Saved coefficients: {coefs_path}")
 print(f"Saved metadata: {meta_path}")
 
-print("\nOccupancy Lasso model complete.")
+print("\nLasso model complete.")

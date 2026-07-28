@@ -27,11 +27,13 @@ src/            Pipeline entry point + data loading/merging/feature engineering
 eda/            Exploratory data analysis scripts (run standalone or via main.py)
 
 model/          One subfolder per experiment, each with xgboost_model.py /
-                randomforest_model.py (+ lasso_model.py, hyperparameter
-                sweeps, split comparisons where relevant):
+                randomforest_model.py (+ hyperparameter sweeps, split
+                comparisons where relevant):
   TTT&TTC_models/   Secondary targets: time-to-triage / time-to-clinician
   baseline/         Occupancy WITHOUT lag/rolling features (no-history floor)
   occupancy/        PRIMARY model: occupancy WITH lag/rolling features
+  lasso/            Sparse-model comparison: Lasso with alpha sweep, same
+                    PRIMARY split/features as occupancy/
   covid19/          Same as occupancy/, pre-pandemic subset (test year 2020)
   post_covid19/     Same architecture, post-pandemic recovery test (2022-2024)
   triage_occupancy/ Per-triage-level concurrent census (staff-allocation prep)
