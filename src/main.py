@@ -8,7 +8,7 @@ Project structure:
   src/    - data loading, preprocessing, features   (run from here)
   eda/    - exploratory data analysis plots, standalone scripts (run directly, or via this pipeline)
   model/  - TTT&TTC_models/, baseline/, occupancy/, covid19/, post_covid19/,
-            triage_occupancy/, lasso/
+            triage_occupancy/, lasso/, staffing_gap/
             (each: xgboost_model.py + randomforest_model.py, standalone)
 
 This pipeline runs against the raw patient dataset (with TriageCategory).
@@ -40,6 +40,10 @@ Pipeline order:
                          MDs/Project_Memory.md section 6 for how this relates (and
                          doesn't yet fully align) to the Literature Review chapter's
                          staffing-allocation framing.
+  12. model/staffing_gap/    Phase 2: required post-triage nursing reviews (EMEWS
+                         National Clinical Guideline No. 18 frequencies x actual
+                         per-triage-level census) vs actual staffing (avg_concurrent),
+                         PRIMARY test year 2024, real vs backfilled staffing split out.
 
 Mismatch experiment:
   Set exclude_mismatches = True to re-run with time_bin_mismatch rows removed.
@@ -101,6 +105,7 @@ model_scripts = [
     ("post_covid19/randomforest_model.py", "Post-COVID recovery: Random Forest t+1h occupancy (train 2014-18/val 2019/test 2022-2024)"),
     ("occupancy/compare_splits.py", "Full model (with lag/rolling): 3-way split comparison (PRIMARY vs COVID-19 vs post-COVID), incl. gap vs baseline"),
     ("triage_occupancy/xgboost_model.py", "Phase 1 staff-allocation roadmap: XGBoost per-triage-level concurrent census (t+1h), all 6 levels, PRIMARY split"),
+    ("staffing_gap/staffing_gap.py", "Phase 2 staff-allocation roadmap: required post-triage nursing reviews (EMEWS Guideline No. 18) vs actual staffing, PRIMARY test year 2024"),
 ]
 
 if __name__ == "__main__":

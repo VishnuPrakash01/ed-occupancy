@@ -38,6 +38,8 @@ model/          One subfolder per experiment, each with xgboost_model.py /
   covid19/          Same as occupancy/, pre-pandemic subset (test year 2020)
   post_covid19/     Same architecture, post-pandemic recovery test (2022-2024)
   triage_occupancy/ Per-triage-level concurrent census (staff-allocation prep)
+  staffing_gap/     Required post-triage nursing reviews (EMEWS guideline) vs
+                    actual staffing, PRIMARY test year 2024
 
 utils.py        Shared helpers: save_plot(), evaluate(), time_split(),
                 add_lag_roll_features() - used identically across every
