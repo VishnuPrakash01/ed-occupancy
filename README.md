@@ -30,7 +30,8 @@ model/          One subfolder per experiment, each with xgboost_model.py /
                 randomforest_model.py (+ hyperparameter sweeps, split
                 comparisons where relevant):
   TTT&TTC_models/   Secondary targets: time-to-triage / time-to-clinician
-  baseline/         Occupancy WITHOUT lag/rolling features (no-history floor)
+  baseline/         Occupancy WITHOUT lag/rolling features (no-history floor);
+                    now also has its own lasso_model.py (no-lag Lasso)
   occupancy/        PRIMARY model: occupancy WITH lag/rolling features
   lasso/            Sparse-model comparison: Lasso with alpha sweep, same
                     PRIMARY split/features as occupancy/

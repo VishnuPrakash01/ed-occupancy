@@ -83,6 +83,7 @@ model_scripts = [
     ("TTT&TTC_models/randomforest_model.py", "TTT&TTC Random Forest: TTC/TTT with TriageCategory"),
     ("baseline/xgboost_model.py",      "Baseline XGBoost: t+1h occupancy WITHOUT lag/rolling features (train 2014-22/val 2023/test 2024)"),
     ("baseline/randomforest_model.py", "Baseline Random Forest: t+1h occupancy WITHOUT lag/rolling features (train 2014-22/val 2023/test 2024)"),
+    ("baseline/lasso_model.py",        "Baseline Lasso: t+1h occupancy WITHOUT lag/rolling features, alpha sweep, standardised features (train 2014-22/val 2023/test 2024)"),
     ("baseline/xgboost_model_covid19.py",      "Baseline XGBoost (no lag/rolling), COVID-19 split (train 2014-18/val 2019/test 2020)"),
     ("baseline/randomforest_model_covid19.py", "Baseline Random Forest (no lag/rolling), COVID-19 split (train 2014-18/val 2019/test 2020)"),
     ("baseline/xgboost_model_postcovid19.py",      "Baseline XGBoost (no lag/rolling), post-COVID split (train 2014-18/val 2019/test 2022-2024)"),
