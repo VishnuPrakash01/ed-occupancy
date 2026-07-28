@@ -44,6 +44,11 @@ Pipeline order:
                          National Clinical Guideline No. 18 frequencies x actual
                          per-triage-level census) vs actual staffing (avg_concurrent),
                          PRIMARY test year 2024, real vs backfilled staffing split out.
+                         Also: nurse-FTE sensitivity analysis (required nurses =
+                         required reviews/hour x assumed minutes-per-review, swept
+                         over 5/10/15/20 min - guideline states no such duration, so
+                         this is an explicit assumption range, not a derived figure),
+                         broken out per hour and per triage level.
 
 Mismatch experiment:
   Set exclude_mismatches = True to re-run with time_bin_mismatch rows removed.
