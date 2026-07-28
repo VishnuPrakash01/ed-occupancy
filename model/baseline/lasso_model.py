@@ -164,9 +164,16 @@ print(f"\nAll nonzero coefficients (standardised features, sorted by |coefficien
 print(nonzero_coefs.to_string(index=False))
 
 plt.figure(figsize=(10, max(4, 0.4 * len(nonzero_coefs))))
+ax = plt.gca()
 colors = ["#4a6fa5" if c >= 0 else "#c0392b" for c in nonzero_coefs["Coefficient"]]
-plt.barh(nonzero_coefs["Feature"], nonzero_coefs["Coefficient"], color=colors)
-plt.gca().invert_yaxis()  # largest |coefficient| at the top, matching sns.barplot's default ordering
+bars = ax.barh(nonzero_coefs["Feature"], nonzero_coefs["Coefficient"], color=colors)
+ax.invert_yaxis()  # largest |coefficient| at the top, matching sns.barplot's default ordering
+# Annotate each bar with its exact coefficient value - bar_label places the
+# label at the tip of the bar in the bar's own direction, so positive and
+# negative coefficients are both handled without extra logic.
+ax.bar_label(bars, fmt="%.2f", padding=3)
+coef_max = nonzero_coefs["Coefficient"].abs().max()
+ax.set_xlim(-coef_max * 1.2, coef_max * 1.2)  # headroom so value labels don't get clipped
 plt.xlabel("Coefficient")
 plt.title(f"Lasso Coefficients (baseline no lag/rolling, alpha={best_alpha}) — {len(nonzero_coefs)}/{len(feature_cols)} nonzero — "
           f"t+{predict_hours_ahead}h Occupancy Prediction")
