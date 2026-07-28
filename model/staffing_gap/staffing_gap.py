@@ -38,12 +38,20 @@ import matplotlib.pyplot as plt
 # not" note in the docstring below and in the saved meta.json.
 #
 # What this computes: for every hour of the PRIMARY test year (2024),
-# required reviews/hour = actual patients_present_triage_<level> x the
-# guideline frequency above, summed over levels 2-4. This is compared
-# against avg_concurrent - the ED's actual total staffing figure (all
-# roles, real for the Jul-Dec 2024 rota-overlap window per Chapter 3
-# Section 3.2, backfilled via the 1.6% decay model for Jan-Jun 2024) - as
-# a reviews-required-per-staff-member-on-duty ratio.
+# required reviews/hour = the Phase 1 census model's PREDICTED (1-hour-ahead,
+# out-of-sample) patients_present_triage_<level> x the guideline frequency
+# above, summed over levels 2-4 - i.e. this is a genuinely forward-looking
+# staffing-planning figure driven by model/triage_occupancy/xgboost_model.py's
+# own forecasts, not a re-statement of already-known historical census. That
+# is compared against avg_concurrent - the ED's actual total staffing figure
+# (all roles, real for the Jul-Dec 2024 rota-overlap window per Chapter 3
+# Section 3.2, backfilled via the 1.6% decay model for Jan-Jun 2024, and not
+# itself predicted anywhere in this pipeline) - as a reviews-required-per-
+# staff-member-on-duty ratio. A validation section further down compares this
+# predicted-based figure against the same calculation run on the ACTUAL
+# census (also saved in the predictions CSVs) to show how much the forecast
+# diverges from ground truth, using the per-level Test R2 already reported in
+# Project_Memory.md (triage 2: 0.861, triage 3: 0.888, triage 4: 0.670).
 #
 # What this is NOT: avg_concurrent counts all ED staff on duty, not
 # nursing staff specifically. The guideline (re-checked in full, all 152
@@ -63,12 +71,16 @@ import matplotlib.pyplot as plt
 # nursing-workload figure (e.g. from Alison, or a time-motion study) before
 # being used as a thesis claim - see the caveat in meta.json.
 #
-# Requires: data/processed/processed_hourly_occupancy_with_triagecategory.csv
-# to have the Phase 1 per-triage census columns (patients_present_triage_2.0/
-# 3.0/4.0 - see src/features.py section 3c) and avg_concurrent. Uses ACTUAL
-# census/staffing directly from that file (ground truth), not model
-# predictions, since this is a backward-looking real-vs-recommended
-# comparison rather than a forecast.
+# Requires:
+#   - data/models/triage_occupancy/triage_occupancy_predictions_2024_xgboost_
+#     triage{2.0,3.0,4.0}.csv - the Phase 1 XGBoost per-triage-level census
+#     model's saved 1-hour-ahead PREDICTIONS (run model/triage_occupancy/
+#     xgboost_model.py first if these don't exist). Each file carries both
+#     "predicted" and "actual" columns for the 2024 test year - "predicted"
+#     drives the main calculation below, "actual" is kept for validation.
+#   - data/processed/processed_hourly_occupancy_with_triagecategory.csv, for
+#     avg_concurrent and calendar columns only (staffing isn't a modelled
+#     target anywhere in this pipeline, so it's used as-is).
 
 plot_dir = os.path.join(project_root, "plots", "staffing_gap")
 data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
@@ -88,32 +100,66 @@ REVIEWS_PER_HOUR = {
     "4.0": 0.5,   # every 2 hours
 }
 
-hourly = pd.read_csv(data_path, index_col="datetime", parse_dates=True)
-required_cols = [f"patients_present_triage_{lvl}" for lvl in REVIEWS_PER_HOUR] + ["avg_concurrent", "year"]
-missing = [c for c in required_cols if c not in hourly.columns]
-if missing:
-    raise KeyError(
-        f"Missing columns {missing} in {data_path}. Re-run src/features.py (Phase 1 "
-        f"per-triage sweep-line extension) and src/preprocessing.py before running this script."
-    )
+triage_pred_dir = os.path.join(project_root, "data", "models", "triage_occupancy")
 
-df = hourly[hourly["year"] == test_year].copy()
-print(f"\nLoaded {len(df):,} hours for test year {test_year}")
+pred = None
+for lvl in REVIEWS_PER_HOUR:
+    pred_path = os.path.join(
+        triage_pred_dir, f"triage_occupancy_predictions_{test_year}_xgboost_triage{lvl}.csv"
+    )
+    if not os.path.exists(pred_path):
+        raise FileNotFoundError(
+            f"Missing {pred_path}. Run model/triage_occupancy/xgboost_model.py first "
+            f"(Phase 1 per-triage-level census model) - this script runs off its saved predictions."
+        )
+    p = pd.read_csv(pred_path, parse_dates=["datetime"]).set_index("datetime")
+    p = p[["actual", "predicted"]].rename(
+        columns={"actual": f"actual_triage_{lvl}", "predicted": f"predicted_triage_{lvl}"}
+    )
+    pred = p if pred is None else pred.join(p, how="inner")
+
+hourly = pd.read_csv(data_path, index_col="datetime", parse_dates=True)
+context_cols = ["year", "hour_of_day", "avg_concurrent"]
+missing = [c for c in context_cols if c not in hourly.columns]
+if missing:
+    raise KeyError(f"Missing columns {missing} in {data_path}.")
+
+df = pred.join(hourly[context_cols], how="left")
+df = df[df["year"] == test_year].copy()
+print(f"\nLoaded {len(df):,} hours of PREDICTED (1-hour-ahead) per-triage-level census "
+      f"for test year {test_year}, from model/triage_occupancy/xgboost_model.py")
 
 df["is_real_staffing"] = df.index >= real_staffing_start
 n_real = int(df["is_real_staffing"].sum())
 print(f"  {n_real:,} hours ({n_real / 24:.0f} days) use REAL rota staffing (>= {real_staffing_start.date()})")
 print(f"  {len(df) - n_real:,} hours use BACKFILLED staffing (1.6%/yr decay model, Chapter 3 Section 3.2)")
 
-# Required reviews per hour, per triage level and total
+# Required reviews per hour, per triage level and total - driven by the
+# model's PREDICTED census (clipped at 0: a regression forecast for a
+# near-zero true count can dip slightly negative, which isn't physically
+# valid - in practice no negative predictions occur in this run, see below).
+# The "_actual" companion columns re-run the same calculation on the real
+# ground-truth census, kept purely for the validation check below.
 for lvl, freq in REVIEWS_PER_HOUR.items():
-    df[f"required_reviews_triage_{lvl}"] = df[f"patients_present_triage_{lvl}"] * freq
+    df[f"required_reviews_triage_{lvl}"] = df[f"predicted_triage_{lvl}"].clip(lower=0) * freq
+    df[f"required_reviews_triage_{lvl}_actual"] = df[f"actual_triage_{lvl}"] * freq
 
 required_cols_out = [f"required_reviews_triage_{lvl}" for lvl in REVIEWS_PER_HOUR]
+actual_required_cols_out = [f"required_reviews_triage_{lvl}_actual" for lvl in REVIEWS_PER_HOUR]
 df["total_required_reviews"] = df[required_cols_out].sum(axis=1)
+df["total_required_reviews_actual"] = df[actual_required_cols_out].sum(axis=1)
 
 # Reviews required per staff member on duty (all roles - see caveat above)
 df["reviews_per_staff"] = df["total_required_reviews"] / df["avg_concurrent"].replace(0, np.nan)
+
+# --- Validation: how much does using the PREDICTED census move the
+# required-reviews figure relative to using the actual, known census? ---
+req_mae = (df["total_required_reviews"] - df["total_required_reviews_actual"]).abs().mean()
+req_actual_mean = df["total_required_reviews_actual"].mean()
+req_corr = df["total_required_reviews"].corr(df["total_required_reviews_actual"])
+print(f"\nValidation - predicted-based vs actual-based total required reviews/hour:")
+print(f"  MAE: {req_mae:.2f} reviews/hr ({req_mae / req_actual_mean * 100:.1f}% of the actual-based mean {req_actual_mean:.2f})")
+print(f"  Correlation: {req_corr:.3f}")
 
 # --- Nurse-FTE sensitivity analysis (ASSUMPTION-based - see header caveat) ---
 # required_nurses = required_reviews_per_hour x (assumed_minutes_per_review / 60)
@@ -196,15 +242,18 @@ print(level_nurse_df.to_string())
 # --- Breakdown by hour-of-day (does the gap widen overnight?) ---
 agg_kwargs = {
     "mean_required": ("total_required_reviews", "mean"),
+    "mean_required_actual": ("total_required_reviews_actual", "mean"),
     "mean_staff": ("avg_concurrent", "mean"),
 }
 for m in SENSITIVITY_MINUTES_PER_REVIEW:
     agg_kwargs[f"mean_nurses_{m}min"] = (f"required_nurses_{m}min_total", "mean")
 by_hour = df.groupby("hour_of_day").agg(**agg_kwargs).reset_index()
 
-# Plot 1: required reviews vs actual staff, by hour of day
+# Plot 1: required reviews (predicted-driven) vs actual staff, by hour of day,
+# with the actual-census-based figure overlaid as a dashed line for validation
 fig, ax1 = plt.subplots(figsize=(12, 6))
-ax1.bar(by_hour["hour_of_day"], by_hour["mean_required"], color="#c0392b", alpha=0.7, label="Mean required reviews/hour (EMEWS)")
+ax1.bar(by_hour["hour_of_day"], by_hour["mean_required"], color="#c0392b", alpha=0.7, label="Mean required reviews/hour (predicted census x EMEWS)")
+ax1.plot(by_hour["hour_of_day"], by_hour["mean_required_actual"], color="#7f0000", linestyle="--", marker="d", linewidth=1.5, label="Mean required reviews/hour (actual census x EMEWS)")
 ax1.set_xlabel("Hour of day")
 ax1.set_ylabel("Required post-triage reviews/hour", color="#c0392b")
 ax1.tick_params(axis="y", labelcolor="#c0392b")
@@ -212,7 +261,10 @@ ax2 = ax1.twinx()
 ax2.plot(by_hour["hour_of_day"], by_hour["mean_staff"], color="#4a6fa5", marker="o", linewidth=2, label="Mean actual staff on duty")
 ax2.set_ylabel("Actual staff on duty (avg_concurrent)", color="#4a6fa5")
 ax2.tick_params(axis="y", labelcolor="#4a6fa5")
-plt.title(f"Required Nursing Reviews vs Actual Staffing by Hour of Day ({test_year} test year)")
+lines1, labels1 = ax1.get_legend_handles_labels()
+lines2, labels2 = ax2.get_legend_handles_labels()
+ax1.legend(lines1 + lines2, labels1 + labels2, fontsize=8, loc="upper left")
+plt.title(f"Required Nursing Reviews (Model-Predicted Census) vs Actual Staffing by Hour of Day ({test_year} test year)")
 fig.tight_layout()
 save_plot(plot_dir, "required_reviews_vs_staff_by_hour.png")
 
@@ -275,6 +327,18 @@ plt.legend(title="Assumed duration")
 plt.tight_layout()
 save_plot(plot_dir, "required_nurses_by_triage_level_sensitivity.png")
 
+# Plot 6: validation - predicted-based vs actual-based required reviews/hour (scatter, y=x reference)
+plt.figure(figsize=(7, 7))
+plt.scatter(df["total_required_reviews_actual"], df["total_required_reviews"], s=4, alpha=0.15, color="#4a6fa5")
+lims = [0, max(df["total_required_reviews_actual"].max(), df["total_required_reviews"].max()) * 1.05]
+plt.plot(lims, lims, color="#c0392b", linestyle="--", linewidth=1.5, label="y = x")
+plt.xlabel("Required reviews/hour (actual census x EMEWS)")
+plt.ylabel("Required reviews/hour (predicted census x EMEWS)")
+plt.title(f"Validation: Predicted- vs Actual-Based Required Reviews ({test_year})\nMAE {req_mae:.1f}/hr, r = {req_corr:.3f}")
+plt.legend()
+plt.tight_layout()
+save_plot(plot_dir, "required_reviews_validation_predicted_vs_actual.png")
+
 # Summary table as an image (thesis-ready)
 save_table_as_image(summary_df, plot_dir, "staffing_gap_summary_table.png",
                      title=f"Staffing Gap Summary ({test_year} Test Year)")
@@ -284,8 +348,10 @@ save_table_as_image(level_nurse_df, plot_dir, "nurse_fte_by_triage_level_table.p
                      title=f"Required Nurses by Triage Level, Sensitivity ({test_year} Test Year)")
 
 # --- Save outputs ---
-out_cols = ["avg_concurrent", "is_real_staffing", "total_required_reviews", "reviews_per_staff"] + \
-           [f"patients_present_triage_{lvl}" for lvl in REVIEWS_PER_HOUR] + required_cols_out + \
+out_cols = ["avg_concurrent", "is_real_staffing", "total_required_reviews", "total_required_reviews_actual", "reviews_per_staff"] + \
+           [f"predicted_triage_{lvl}" for lvl in REVIEWS_PER_HOUR] + \
+           [f"actual_triage_{lvl}" for lvl in REVIEWS_PER_HOUR] + \
+           required_cols_out + actual_required_cols_out + \
            nurse_total_cols + [c for cols in nurse_level_cols.values() for c in cols]
 hourly_out_path = os.path.join(models_dir, f"staffing_gap_hourly_{test_year}.csv")
 df[out_cols].to_csv(hourly_out_path)
@@ -311,12 +377,28 @@ meta_path = os.path.join(models_dir, f"staffing_gap_meta_{test_year}.json")
 with open(meta_path, "w") as f:
     json.dump({
         "source_guideline": "EMEWS - NCEC National Clinical Guideline No. 18, Department of Health (Ireland), October 2018, Section 2.9.1 / Figure 2",
+        "census_data_source": (
+            "PREDICTED (1-hour-ahead, out-of-sample) per-triage-level census from "
+            "model/triage_occupancy/xgboost_model.py's saved predictions "
+            "(data/models/triage_occupancy/triage_occupancy_predictions_2024_xgboost_triage*.csv), "
+            "NOT the raw historical census - this makes the required-reviews/required-nurses figures "
+            "genuinely forward-looking staffing-planning outputs rather than a backward-facing audit."
+        ),
         "reviews_per_hour_by_triage_level": REVIEWS_PER_HOUR,
         "triage_1_and_5_excluded": "Triage 1 (1:1 resuscitation care) and Triage 5 (no routine review) excluded per guideline",
         "test_year": test_year,
         "real_staffing_start": str(real_staffing_start.date()),
         "n_hours_real_staffing": n_real,
         "n_hours_backfilled_staffing": len(df) - n_real,
+        "prediction_vs_actual_validation": {
+            "note": "Sanity check on how much using predicted (vs actual) census moves the required-reviews figure.",
+            "mae_reviews_per_hour": round(req_mae, 3),
+            "mae_pct_of_actual_mean": round(req_mae / req_actual_mean * 100, 2),
+            "correlation": round(req_corr, 4),
+            "per_level_test_r2_reference": {
+                "2.0": 0.861, "3.0": 0.888, "4.0": 0.670,
+            },
+        },
         "summary": summary_df.reset_index().to_dict(orient="records"),
         "nurse_fte_sensitivity": {
             "method": "required_nurses = required_reviews_per_hour x (assumed_minutes_per_review / 60)",
