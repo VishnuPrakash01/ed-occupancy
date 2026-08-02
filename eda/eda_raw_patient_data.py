@@ -198,25 +198,35 @@ plt.tight_layout()
 save_plot(plot_dir, "05_admission_rate_by_season.png")
 
 # 7. TriageCategory by season - only meaningful from 2017 onward (see
-# data.py section 2 for the year-coverage constraint), so restricted here
-if "TriageCategory" in df.columns:
-    subsection("TriageCategory Distribution by Season (2017-2024 only, where populated)")
-    triage_df = df[(df["year"] >= 2017) & df["TriageCategory"].notna()].copy()
-    triage_by_season = (
-        pd.crosstab(triage_df["season"], triage_df["TriageCategory"], normalize="index")
-        .reindex(season_order) * 100
+# data.py section 2 for the year-coverage constraint), so restricted here.
+# TriageCategory is a required column for this script (it's specifically the
+# "with TriageCategory" data file) rather than an optional extra - `triage_df`
+# built here is reused by every remaining section (14-19 below), so this is
+# a hard requirement, not a soft "if present" check that would otherwise
+# leave those later sections raising a NameError on triage_df.
+if "TriageCategory" not in df.columns:
+    raise KeyError(
+        "TriageCategory column not found - this script requires the "
+        "'with TriageCategory' patient dataset (see data_path above)."
     )
-    print(triage_by_season.round(1))
 
-    triage_by_season.plot(kind="bar", stacked=True, figsize=(9, 5), colormap="RdYlGn_r")
-    plt.ylabel("% of patients")
-    plt.title("TriageCategory Mix by Season (2017-2024)")
-    plt.legend(title="TriageCategory", bbox_to_anchor=(1.02, 1), loc="upper left")
-    plt.tight_layout()
-    save_plot(plot_dir, "06_triage_category_by_season.png")
+subsection("TriageCategory Distribution by Season (2017-2024 only, where populated)")
+triage_df = df[(df["year"] >= 2017) & df["TriageCategory"].notna()].copy()
+triage_by_season = (
+    pd.crosstab(triage_df["season"], triage_df["TriageCategory"], normalize="index")
+    .reindex(season_order) * 100
+)
+print(triage_by_season.round(1))
 
-    eta_triage_season = eta_squared_by_group(triage_df, "TriageCategory", "season")
-    print(f"\nTriageCategory eta-squared by season: {eta_triage_season:.5f}")
+triage_by_season.plot(kind="bar", stacked=True, figsize=(9, 5), colormap="RdYlGn_r")
+plt.ylabel("% of patients")
+plt.title("TriageCategory Mix by Season (2017-2024)")
+plt.legend(title="TriageCategory", bbox_to_anchor=(1.02, 1), loc="upper left")
+plt.tight_layout()
+save_plot(plot_dir, "06_triage_category_by_season.png")
+
+eta_triage_season = eta_squared_by_group(triage_df, "TriageCategory", "season")
+print(f"\nTriageCategory eta-squared by season: {eta_triage_season:.5f}")
 
 # 8. duplicates
 subsection("Duplicates")

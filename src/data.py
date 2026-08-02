@@ -85,6 +85,29 @@ print(f"                Date range: {staff_df['date'].min().date()} to {staff_df
 print(f"                Columns: {list(staff_df.columns)}")
 
 """
+2b. DIAGNOSTIC MERGE: patient data + ACTUAL (real) rota staff data
+Direct left join against the real, sparse rota - NOT used for modelling.
+Quantifies exactly how much of the full patient date range has no real
+staffing ground truth (everything outside the Jul 2024-Jan 2025 rota
+window), and gives preprocessing.py's later backfill-vs-actual validation
+step something to check against. See MDs/Chapter3_Methodology.md Section
+3.2.1 for the write-up of this diagnostic.
+"""
+
+merged_actual_staff = pd.merge(patient_df, staff_df, on="date", how="left")
+actual_staff_missing_pct = 100 * merged_actual_staff["avg_concurrent"].isnull().mean()
+
+print(f"\n[merged_actual_staff] (diagnostic - real rota merge, not used for modelling)")
+print(f"Shape      : {merged_actual_staff.shape}")
+print(f"Rows with no real staffing ground truth: {actual_staff_missing_pct:.1f}% "
+      f"(everything outside Jul 2024-Jan 2025)")
+
+merged_actual_staff_path = "../data/merged/merged_patient_staff_data.csv"
+os.makedirs(os.path.dirname(merged_actual_staff_path), exist_ok=True)
+merged_actual_staff.to_csv(merged_actual_staff_path, index=False)
+print(f"[merged_actual_staff]  Saved to {merged_actual_staff_path}")
+
+"""
 3. FULL BACKFILLED STAFFING DATA (2014-2024)
 Day-of-week averages from Jul-Dec 2024 rota, backfilled to 2014 using
 HSE 1.6% annual growth rate in reverse (x0.984^(2024-year)).

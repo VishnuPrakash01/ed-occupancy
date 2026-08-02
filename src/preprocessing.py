@@ -105,6 +105,17 @@ def preprocess_merged_dataset(df, output_path):
     # 2. STAFFING MERGE VALIDATION
     # Cross-check backfilled staffing values against the actual rota data
     # (staff_df, Jul 2024-Jan 2025) to confirm the merge is correct.
+    #
+    # NOTE: this is NOT expected to show near-100% agreement, and doesn't in
+    # practice (~68%, verified against the real overlap window). The
+    # backfilled avg_concurrent for a given date is the day-of-week AVERAGE
+    # (a step function - every Monday gets the same value), while the real
+    # rota's avg_concurrent varies day-to-day even within the same weekday
+    # (e.g. one Monday can differ from the next). A lower match rate here is
+    # therefore expected and does not indicate a merge bug - what this check
+    # actually confirms is that the merge/rounding logic runs correctly and
+    # that backfilled values sit in the right ballpark, not that they
+    # reproduce each individual real day exactly.
     # -----------------------------------------------------------------
     overlap = staff_df.copy()
     overlap["date"] = pd.to_datetime(overlap["date"])

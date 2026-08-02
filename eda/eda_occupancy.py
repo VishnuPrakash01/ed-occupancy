@@ -20,6 +20,12 @@ data_path = os.path.join(project_root, "data", "processed", "hourly_occupancy_wi
 ed_capacity = 57
 
 df = pd.read_csv(data_path, parse_dates=["datetime"])
+# features.py leaves a trailing all-blank row (see preprocessing.py's
+# preprocess_hourly_occupancy(), which does the same drop) - without this,
+# that row shows up as a NaT index entry below, inflating the "duplicate
+# timestamps" diagnostic by one and adding a spurious all-NaN hour to every
+# groupby/resample in this script.
+df = df.dropna(subset=["datetime"])
 df = df.set_index("datetime")
 
 dow_order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -44,9 +50,15 @@ expected_cols = {
 }
 known_extra_cols = {
     "hour_of_day", "day_of_week", "day_name", "month", "year", "is_weekend",
-    "season", "unique_staff_working", "staff_hours", "avg_concurrent",
+    "season", "week_of_year", "unique_staff_working", "staff_hours", "avg_concurrent",
 }
-triage_cols = {c for c in df.columns if c.startswith("arrivals_triage_")}
+# Covers all three triage-stratified column families added by the Phase 1
+# per-triage sweep-line extension (features.py section 3c): arrival counts,
+# departure counts, and concurrent census, not just arrivals as before -
+# otherwise every one of these legitimate columns falsely trips the
+# staleness warning below on every run.
+triage_prefixes = ("arrivals_triage_", "departures_triage_", "patients_present_triage_")
+triage_cols = {c for c in df.columns if c.startswith(triage_prefixes)}
 missing_expected = expected_cols - set(df.columns)
 extra_unexpected = set(df.columns) - expected_cols - known_extra_cols - triage_cols
 if missing_expected or extra_unexpected:

@@ -115,11 +115,18 @@ full_df = full_dates.merge(dow_avg, on="day_of_week", how="left")
 
 full_df["decay_factor"] = (1 - decay_rate) ** (base_year - full_df["year"])
 
-for col in ["avg_unique_staff", "staff_hours", "avg_concurrent"]:
+for col in ["avg_unique_staff", "avg_concurrent"]:
     full_df[col] = full_df[col] * full_df["decay_factor"]
 
 full_df["unique_staff_working"] = full_df["avg_unique_staff"].round().astype(int)
-full_df["staff_hours"]          = full_df["staff_hours"].round().astype(int)
+# staff_hours is RE-DERIVED from the post-decay unique_staff_working (matching
+# the exact Excel formula: staff_hours = unique_staff_working x 8), rather than
+# decayed independently and then rounded. Decaying it independently (as before)
+# could disagree with unique_staff_working x 8 by several hours once both
+# values are rounded separately (e.g. unique_staff_working rounds back up to
+# the pre-decay integer while the independently-decayed staff_hours rounds
+# down), silently breaking the formula this script exists to replicate.
+full_df["staff_hours"]          = full_df["unique_staff_working"] * 8
 full_df["avg_concurrent"]       = full_df["avg_concurrent"].round(6)
 
 """
