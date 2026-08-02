@@ -239,6 +239,43 @@ level_nurse_df = pd.DataFrame(level_nurse_rows).set_index("Triage level")
 print(f"\nMean required nurses/hour by triage level, across assumed review durations:")
 print(level_nurse_df.to_string())
 
+# --- Feasibility assessment (follow-up, 2 Aug 2026 meeting): is meeting the
+# EMEWS review-frequency guideline actually achievable with current/predicted
+# staffing? Alison specifically suggested 10 min/review as a working
+# assumption in that meeting (already covered by the sensitivity range above,
+# not a new column) - so the 10-min row below is the one to read first, with
+# the other three durations kept alongside it for the same reason the
+# sensitivity sweep exists: no single assumed duration is presented as fact.
+# "Infeasible" here means the assumption-implied nurse requirement for that
+# hour exceeds avg_concurrent (ALL on-duty ED staff, not nursing-only - see
+# the caveat above), i.e. even if every staff member on duty were a reviewing
+# nurse, the guideline's review frequency could not be met that hour.
+def summarise_feasibility(sub, label):
+    row = {"Segment": label, "n_hours": len(sub)}
+    for m in SENSITIVITY_MINUTES_PER_REVIEW:
+        req_col = f"required_nurses_{m}min_total"
+        shortfall = (sub[req_col] - sub["avg_concurrent"]).clip(lower=0)
+        infeasible = sub[req_col] > sub["avg_concurrent"]
+        row[f"% hours infeasible @ {m}min"] = round(100 * infeasible.mean(), 1)
+        row[f"Mean shortfall @ {m}min"] = round(shortfall.mean(), 2)
+    return row
+
+feasibility_rows = [
+    summarise_feasibility(df, f"Full {test_year} test year"),
+    summarise_feasibility(df[df["is_real_staffing"]], "Real rota staffing (Jul-Dec 2024)"),
+    summarise_feasibility(df[~df["is_real_staffing"]], "Backfilled staffing (Jan-Jun 2024)"),
+]
+feasibility_df = pd.DataFrame(feasibility_rows).set_index("Segment")
+
+print(f"\n{'='*70}")
+print("FEASIBILITY: can current/predicted staffing meet the EMEWS guideline?")
+print("(10 min/review = Alison's suggested assumption, 2 Aug 2026 meeting)")
+print(f"{'='*70}")
+print(feasibility_df.to_string())
+
+save_table_as_image(feasibility_df, plot_dir, "feasibility_summary_table.png",
+                     title=f"Feasibility of Meeting EMEWS Guideline vs Current Staffing ({test_year} Test Year)")
+
 # --- Breakdown by hour-of-day (does the gap widen overnight?) ---
 agg_kwargs = {
     "mean_required": ("total_required_reviews", "mean"),
@@ -365,6 +402,10 @@ nurse_summary_path = os.path.join(models_dir, f"nurse_fte_sensitivity_summary_{t
 nurse_summary_df.to_csv(nurse_summary_path)
 print(f"Saved: {nurse_summary_path}")
 
+feasibility_path = os.path.join(models_dir, f"feasibility_summary_{test_year}.csv")
+feasibility_df.to_csv(feasibility_path)
+print(f"Saved: {feasibility_path}")
+
 level_nurse_path = os.path.join(models_dir, f"nurse_fte_by_triage_level_{test_year}.csv")
 level_nurse_df.to_csv(level_nurse_path)
 print(f"Saved: {level_nurse_path}")
@@ -413,6 +454,24 @@ with open(meta_path, "w") as f:
             ),
             "summary_by_segment": nurse_summary_df.reset_index().to_dict(orient="records"),
             "summary_by_triage_level": level_nurse_df.reset_index().to_dict(orient="records"),
+        },
+        "feasibility_assessment": {
+            "note": (
+                "Follow-up from the 2 Aug 2026 supervisor meeting: is meeting the EMEWS guideline's "
+                "review frequency achievable with current/predicted staffing? Alison suggested 10 "
+                "min/review as a working assumption in that meeting - the '@ 10min' columns below are "
+                "the ones to read first, kept alongside the other 3 assumed durations for the same "
+                "reason the sensitivity sweep exists (no single duration is asserted as fact). "
+                "'% hours infeasible' = share of hours where the assumption-implied nurse requirement "
+                "exceeds avg_concurrent (ALL on-duty ED staff, not nursing-only)."
+            ),
+            "assumed_triage_category_constant_per_stay": (
+                "Per the 2 Aug 2026 meeting: since the raw data only records each patient's initial "
+                "triage assessment (no subsequent-update field), this analysis - like "
+                "model/triage_occupancy/xgboost_model.py upstream - assumes a patient's triage category "
+                "is fixed for the whole stay. This is a data-limitation assumption, not a clinical claim."
+            ),
+            "summary_by_segment": feasibility_df.reset_index().to_dict(orient="records"),
         },
     }, f, indent=2)
 print(f"Saved: {meta_path}")
