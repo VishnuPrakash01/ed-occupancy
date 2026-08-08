@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 from _data import load_hourly, time_split, evaluate
@@ -33,10 +33,10 @@ from sklearn.ensemble import RandomForestRegressor
 #
 # Time-based split: Train 2014-2018, Val 2019, Test 2020
 
-plot_dir = os.path.join(project_root, "plots", "baseline", "randomforest_covid19")
-data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "baseline")
-os.makedirs(models_dir, exist_ok=True)
+plot_dir = project_root / "plots" / "baseline" / "randomforest_covid19"
+data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
+models_dir = project_root / "data" / "models" / "baseline"
+models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
 train_years = range(2014, 2019)
@@ -69,8 +69,8 @@ print(f"{'='*50}")
 print(results_df.to_string(index=False))
 
 # Head-to-head against the PRIMARY-split baseline, if it has already been run
-primary_pred_path = os.path.join(models_dir, "baseline_predictions_2024_randomforest.csv")
-if os.path.exists(primary_pred_path):
+primary_pred_path = models_dir / "baseline_predictions_2024_randomforest.csv"
+if primary_pred_path.exists():
     primary_out = pd.read_csv(primary_pred_path, index_col=0)
     from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
     p_mae = mean_absolute_error(primary_out["actual"], primary_out["predicted"])
@@ -85,8 +85,9 @@ if os.path.exists(primary_pred_path):
         {"split": "COVID-19 (train 2014-18/val 2019/test 2020)", "MAE": test_row["MAE"], "RMSE": test_row["RMSE"], "R2": test_row["R2"]},
     ])
     print(compare_df.to_string(index=False))
-    compare_df.to_csv(os.path.join(models_dir, "baseline_split_comparison_covid19_randomforest.csv"), index=False)
-    print(f"\nSaved: {os.path.join(models_dir, 'baseline_split_comparison_covid19_randomforest.csv')}")
+    comparison_path = models_dir / "baseline_split_comparison_covid19_randomforest.csv"
+    compare_df.to_csv(comparison_path, index=False)
+    print(f"\nSaved: {comparison_path}")
 else:
     print(f"\n[Note] {primary_pred_path} not found yet - run baseline/randomforest_model.py "
           f"first (or via main.py) to get the PRIMARY-split comparison numbers.")
@@ -150,7 +151,7 @@ test_out["actual"] = y_test.values
 test_out["predicted"] = test_pred
 test_out["error"] = test_out["actual"] - test_out["predicted"]
 
-out_path = os.path.join(models_dir, f"baseline_predictions_{max(test_years)}_randomforest_covid19.csv")
+out_path = models_dir / f"baseline_predictions_{max(test_years)}_randomforest_covid19.csv"
 test_out.to_csv(out_path)
 print(f"\nSaved: {out_path}")
 print("\nBaseline (no lag/rolling, COVID-19 subset) Random Forest occupancy model complete.")

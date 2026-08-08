@@ -1,0 +1,28 @@
+{
+  "timestamp": "2026-08-07T19:31:24",
+  "python_version": "3.14.5",
+  "dataset_file": "synthetic_dataset_student_20260713(in).csv",
+  "random_seed": 42,
+  "status": "failed",
+  "total_duration_seconds": 35.2,
+  "step_timings": [
+    {
+      "script": "src\\backfill_staff.py",
+      "description": "Generate backfilled staffing 2014-2024 (1.6% annual decay)",
+      "seconds": 0.8,
+      "status": "ok"
+    },
+    {
+      "script": "src\\data.py",
+      "description": "Load and merge patient (TriageCategory) + staffing datasets",
+      "seconds": 23.6,
+      "status": "ok"
+    },
+    {
+      "script": "src\\features.py",
+      "description": "Sweep-line occupancy + trolley count + admission load ratio",
+      "seconds": 10.8,
+      "status": "failed"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-08-03T14:24:11",
+  "python_version": "3.14.5",
+  "dataset_file": "synthetic_dataset_student_20260713(in).csv",
+  "random_seed": 42,
+  "status": "failed",
+  "total_duration_seconds": 3.3,
+  "step_timings": [
+    {
+      "script": "src\\backfill_staff.py",
+      "description": "Generate backfilled staffing 2014-2024 (1.6% annual decay)",
+      "seconds": 0.8,
+      "status": "ok"
+    }
+  ]
+}

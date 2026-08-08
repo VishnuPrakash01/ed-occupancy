@@ -1,5 +1,4 @@
-import os
-
+from pathlib import Path
 import pandas as pd
 
 """
@@ -35,8 +34,8 @@ Decay rationale (HSE National Service Plan):
 decay_rate  = 0.016
 base_year   = 2024
 start_year  = 2014
-input_path  = "../data/raw/staff_coverage_daily_aggregates.csv"
-output_path = "../data/generated/staff_coverage_backfilled.csv"
+input_path  = Path("../data/raw/staff_coverage_daily_aggregates.csv")
+output_path = Path("../data/generated/staff_coverage_backfilled.csv")
 
 """
 1. Load actual raw rota staff data
@@ -119,13 +118,6 @@ for col in ["avg_unique_staff", "avg_concurrent"]:
     full_df[col] = full_df[col] * full_df["decay_factor"]
 
 full_df["unique_staff_working"] = full_df["avg_unique_staff"].round().astype(int)
-# staff_hours is RE-DERIVED from the post-decay unique_staff_working (matching
-# the exact Excel formula: staff_hours = unique_staff_working x 8), rather than
-# decayed independently and then rounded. Decaying it independently (as before)
-# could disagree with unique_staff_working x 8 by several hours once both
-# values are rounded separately (e.g. unique_staff_working rounds back up to
-# the pre-decay integer while the independently-decayed staff_hours rounds
-# down), silently breaking the formula this script exists to replicate.
 full_df["staff_hours"]          = full_df["unique_staff_working"] * 8
 full_df["avg_concurrent"]       = full_df["avg_concurrent"].round(6)
 
@@ -146,6 +138,6 @@ dow_cols = ["avg_unique_staff", "unique_staff_working", "staff_hours", "avg_conc
 sample = output_df[output_df["year"] == base_year].groupby("day")[dow_cols].first().sort_index()
 print(sample.to_string())
 
-os.makedirs(os.path.dirname(output_path), exist_ok=True)
+output_path.parent.mkdir(parents=True, exist_ok=True)
 output_df.to_csv(output_path, index=False)
 print(f"\n[Saved]  {output_path}")

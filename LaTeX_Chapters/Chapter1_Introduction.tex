@@ -1,0 +1,70 @@
+% ============================================================
+% Chapter 1 -- Introduction
+% MINIMAL fix applied to your existing content: NOTHING added or reworded.
+% Only changes: (1) the existing plain-text "(HIQA, 2025, ...)" / "(HSE, 2023...)"
+% citations are converted to \citep/\citet so they cross-reference references.bib;
+% (2) a dataset-comparison table added after the two-dataset itemize list.
+% No Conclusion section added. Paste this in place of your existing
+% \chapter[Introduction]{Introduction}...\section{Thesis Aims and Objectives}
+% content (up to, but not including, \chapter{Literature Review}).
+% REQUIRES: add \usepackage{booktabs} to your preamble (for \toprule/\midrule/\bottomrule
+% in the new table) -- it isn't in your current preamble list.
+% ============================================================
+
+\chapter[Introduction]{Introduction}
+\label{ch:introduction}
+Emergency Department (ED) overcrowding is one of the most persistent operational problems facing acute hospitals internationally, and Ireland is no exception. ED overcrowding refers to prolonged patient waiting times before they are triaged, before they see a doctor, and finally, after admission – when patients wait on trolleys before an empty bed becomes available in a ward. These delays are not simply an inconvenience; they are associated with worse clinical outcomes, increased mortality risk for admitted patients, and significant strain on nursing and medical staff.
+Nationally, the scale of the problem is considerable: Irish EDs recorded approximately 1.7 million attendances in 2023 alone, an average of 4,657 patients per day (\citealt{hse2024}, cited in \citealt{chen2025}). This demand is met by a hospital bed stock that has long been under strain - the Economic and Social Research Institute (ESRI) estimated a national shortfall of 900 to 1,000 beds relative to a safe 85\% occupancy benchmark, with a further 330 beds per year required simply to keep pace with population growth and ageing \citep{esri2023}. By 2019, national average bed occupancy had already reached 90\%, above the 85\% threshold recommended by the Organisation for Economic Co-operation and Development (OECD).
+This thesis is concerned with University Hospital Limerick (UHL), the sole Model~4 (tertiary-level) hospital in the HSE Mid West health region, and consistently one of the busiest and most overcrowded EDs in the country. Two raw source datasets underpin the analysis:
+\begin{itemize}
+    \item \textbf{Synthetic patient-level attendance data.} A supervisor-provided dataset of 777,176 individual ED attendance records covering 2014--2024, constructed to statistically reproduce the structure of real UHL ED attendances (arrival and departure timestamps, triage-relevant fields, admission outcome) without using or exposing real-time data.
+    \item \textbf{ROTA staff allocation data.} Real staff-hour records derived from the hospital's staff rota, covering a much shorter window: 8~July~2024 to 5~January~2025 (roughly six months). This is the only period for which genuine, observed staffing levels exist.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{The two source datasets underpinning this thesis, compared directly. The eleven-year/six-month mismatch between them is the core methodological challenge motivating the staffing backfill described in Chapter~3.}
+\label{tab:dataset-comparison}
+\begin{tabular}{p{3.1cm}p{5.6cm}p{5.6cm}}
+\toprule
+ & \textbf{Synthetic patient-level attendance data} & \textbf{ROTA staff allocation data} \\
+\midrule
+Date range & 1 Jan 2014 -- 31 Dec 2024 (11 years) & 8 Jul 2024 -- 5 Jan 2025 (\textasciitilde 6 months) \\
+Granularity & Individual attendance record (arrival/departure timestamp) & Daily staff headcount \\
+Size & 777,176 records & 182 days \\
+What it measures & Demand: arrivals, departures, triage category, admission outcome & Supply: number of distinct staff working per day \\
+Nature & Supervisor-provided synthetic reconstruction of real UHL attendance structure & Real, observed rota data \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The core methodological challenge is immediately apparent from these two windows: the patient dataset spans eleven years, while the real staffing data spans about six months. Any model that wants to relate demand (patients) to supply (staffing) across the full 2014--2024 period therefore needs a staffing value for approximately 95\% of that period for which no real observation exists. This same challenge, and the backfilling procedure used to resolve it, is detailed fully in Chapter~3.
+Individually, each dataset describes only one side of the problem — demand (patients) or supply (staff). The central contribution of this work is to bring these two sides together into a single hourly time series that can be modelled jointly.
+Initially, this thesis was started as a study to predict patient-level outcomes, specifically Time-to-Triage (TTT) and time-to-clinical (TTC), using patient and operational characteristics. However, as the research evolved, the focus shifted towards a more operationally meaningful problem. Instead of predicting delays after they occur, the thesis addresses a forward-looking question: given a particular level of patient demand, how many staff are required, hour by hour, to maintain Time-to-Clinician within an acceptable range? This shift reframes the modelling objective from predicting individual patient waiting times to forecasting system-level emergency department pressure that can be used to guide staffing decisions in advance. By estimating future occupancy and demand patterns, the proposed approach aims to support proactive workforce planning, helping to prevent excessive delays rather than simply explaining them after they have occurred.
+\section{Artificial Intelligence and Machine Learning in Healthcare}
+\label{sec:ai-ml-healthcare}
+Artificial intelligence (AI), in its broadest sense, refers to computational systems designed to perform tasks that would ordinarily require human intelligence, recognising patterns, making predictions, or supporting decisions under uncertainty. Machine learning (ML) is the dominant modern approach to building such systems: rather than following explicitly hand-coded rules, an ML model learns statistical patterns directly from historical data and generalises them to new, unseen cases. Within ML, a useful broad distinction is between supervised learning, where a model learns to map inputs to a known outcome using labelled historical examples (the approach used throughout this thesis); unsupervised learning, where a model instead finds structure in unlabelled data, for example, grouping similar patients or shifts together without being told the ``correct'' grouping in advance; and reinforcement learning, where a model learns a policy by trial and error against a reward signal.
+\section{Motivation for the project}
+\label{sec:introduction-motivation}
+The scale of the overcrowding problem at UHL is well documented, both at national level and in hospital-specific reporting. HIQA's 2025 review of urgent and emergency care in the HSE Mid-West region (Work Stream 2) provides the most recent independent assessment, and its findings motivate several of the design decisions taken in this thesis:
+\begin{itemize}
+    \item UHL recorded 87,194 ED presentations in 2024, up from 64,512 in 2016 -- a 35\% increase the ratio of ED presentations relative to inpatient bed capacity were consistently the highest of any Model~4 hospital in Ireland between 2016 to 2024 \citep[Fig.~3.4--3.5]{hiqa2025}. Between January and July 2025, presentations at UHL ran 10\% above the same period in 2024, the largest rise of any Model~4 hospital nationally.
+    \item The estimated occupancy rate at UHL has been reported to be 110.2\% for the year 2024, implying that the hospital has operated beyond its theoretical bed capacity in the whole of 2024, while occupancy has been above 100\% for four out of six years from 2019 to 2024 and has been the second highest amongst all the hospitals following Model~4, after only St Vincent's University Hospital, in Ireland \citep[Fig.~3.15]{hiqa2025}.
+    \item HIQA estimated that between 155 and 221 more hospital beds are required to bring UHL's current capacity in line with national norms, and that the 128 beds currently being added are unlikely to be sufficient; looking further ahead, the ESRI projects a need for 299 to 593 additional beds by 2040 depending on scenario, alongside a 16--23\% rise in ED and injury-unit presentations over the same period \citep[Section~3.4, Appendix~12]{hiqa2025}.
+    \item Staff absenteeism in the UL Hospital Group (6.6\% mean, versus 4.8\% nationally) is notably higher than in other hospital groups, compounding the capacity problem from the supply side \citep[Fig.~3.21]{hiqa2025}.
+    \item UHL operates under a formal Winter Escalation Framework \citep{hse2023} which mandates that once ED trolley numbers exceed 23, the hospital must activate surge beds and transfer patients to wards to relieve pressure -- an indication of a published threshold confirming that trolley/occupancy counts are already used as an operational trigger, but are reactive and not proactive in nature (\citealt{hse2023}, cited in \citealt{chen2025}).
+\end{itemize}
+Taken together, these figures show a hospital where both demand (patient presentations) and supply (available beds and staff) are under sustained, worsening pressure, and where the interaction between the two is poorly captured by existing, siloed reporting: bed capacity is tracked, staffing is tracked, and ED activity is tracked, but rarely all three together at the hourly resolution needed for operational decision-making. However, most of the analyses undertaken and the HIQA report itself use data on a daily, monthly, annual aggregates and are retrospective in nature. The problem under consideration is clearly distinguishable from the analysis due to the following features: (1) its hourly basis; (2) its direct connection between patient needs and staffing supply; and (3) decision-oriented format.
+Another practical reason for this choice derives from constraints of the data itself, which mirror concerns raised independently by \citet{hiqa2025}: incomplete linkage between datasets, the absence of a unique patient identifier, and inconsistent time-based recording. One aspect of the contribution of this thesis lies in its methodology; showing how a defendable hourly occupancy indicator can be derived using only raw timestamps for arrivals and departures (through sweep-line methodology, described in Chapter~3) in spite of these data constraints, and showing how both simulated and actual staffing data can be synchronized to create a continuous 2014-2024 staffing time series for modelling purposes.
+\section{Thesis Aims and Objectives}
+\label{sec:introduction-aims-objectives}
+\textbf{Aim:} The overarching aim of this thesis is to develop and evaluate a model that estimates hour-by-hour Emergency Department staffing requirements as a function of patient demand, with the goal of minimising time-to-clinician (TTC), rather than simply predicting TTC from static patient features after the fact.
+To achieve this aim, the thesis pursues the following objectives:
+\begin{itemize}
+    \item \textbf{Data Integration:} Merge patient-level attendance data with staffing data into a single, coherent dataset, resolving mismatches in date coverage, granularity, and recording conventions between the two sources.
+    \item \textbf{Occupancy reconstruction:} Derive an hourly measure of ED occupancy using a sweep-line algorithm applied to patient arrival and departure times, together with a measure of admitted-patient boarding pressure.
+    \item \textbf{Exploratory data analysis:} Analyse the raw, generated, and merged datasets to identify trends in TTC, TTT, staffing, and occupancy across 2014--2024, including the effects of major structural changes such as COVID-19 and ED policy changes.
+    \item \textbf{Baseline modelling:} Develop XGBoost and Random Forest models to predict TTC and TTT from patient-level features, establishing a baseline and identifying the main drivers of delay.
+    \item \textbf{Occupancy forecasting:} Develop an XGBoost and Random Forest model to forecast hourly ED occupancy using historical occupancy, staffing levels, rolling statistics, and demand-related features, evaluated using a chronological train/validation/test split (2014--2022 / 2023 / 2024).
+    \item \textbf{Staffing recommendations:} Translate occupancy forecasts and model interpretation into practical recommendations on staffing levels required to maintain acceptable Time-to-Clinician (TTC).
+\end{itemize}

@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot, save_table_as_image, section, subsection, missing_report
 
@@ -11,10 +11,10 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-# eda_raw_staffing.py - real rota staffing data, Jul 2024 - Jan 2025
+# raw_staffing.py - real rota staffing data, Jul 2024 - Jan 2025
 
-plot_dir = os.path.join(project_root, "plots", "eda", "raw_staffing")
-data_path = os.path.join(project_root, "data", "raw", "staff_coverage_daily_aggregates.csv")
+plot_dir = project_root / "plots" / "eda" / "raw_staffing"
+data_path = project_root / "data" / "raw" / "staff_coverage_daily_aggregates.csv"
 
 df = pd.read_csv(data_path, parse_dates=["date"])
 df["day_of_week"] = df["date"].dt.day_name()

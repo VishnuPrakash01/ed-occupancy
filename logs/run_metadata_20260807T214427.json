@@ -1,0 +1,130 @@
+{
+  "timestamp": "2026-08-07T21:44:27",
+  "python_version": "3.14.5",
+  "dataset_file": "synthetic_dataset_student_20260713(in).csv",
+  "random_seed": 42,
+  "status": "failed",
+  "total_duration_seconds": 938.9,
+  "step_timings": [
+    {
+      "script": "src\\backfill_staff.py",
+      "description": "Generate backfilled staffing 2014-2024 (1.6% annual decay)",
+      "seconds": 0.6,
+      "status": "ok"
+    },
+    {
+      "script": "src\\data.py",
+      "description": "Load and merge patient (TriageCategory) + staffing datasets",
+      "seconds": 22.6,
+      "status": "ok"
+    },
+    {
+      "script": "src\\features.py",
+      "description": "Sweep-line occupancy + trolley count + admission load ratio",
+      "seconds": 14.3,
+      "status": "ok"
+    },
+    {
+      "script": "src\\preprocessing.py",
+      "description": "Preprocessing & feature engineering",
+      "seconds": 17.5,
+      "status": "ok"
+    },
+    {
+      "script": "eda\\raw_patient_data.py",
+      "description": "EDA: raw synthetic patient data (TriageCategory dataset)",
+      "seconds": 45.3,
+      "status": "ok"
+    },
+    {
+      "script": "eda\\raw_staffing.py",
+      "description": "EDA: real rota staffing (Jul 2024-Jan 2025)",
+      "seconds": 2.3,
+      "status": "ok"
+    },
+    {
+      "script": "eda\\backfilled_staffing.py",
+      "description": "EDA: backfilled staffing 2014-2024",
+      "seconds": 2.3,
+      "status": "ok"
+    },
+    {
+      "script": "eda\\full_merged.py",
+      "description": "EDA: processed patient + staffing merge",
+      "seconds": 14.4,
+      "status": "ok"
+    },
+    {
+      "script": "eda\\occupancy.py",
+      "description": "EDA: hourly occupancy (primary modelling dataset)",
+      "seconds": 9.3,
+      "status": "ok"
+    },
+    {
+      "script": "model\\TTT&TTC_models\\xgboost_model.py",
+      "description": "TTT&TTC XGBoost: TTC/TTT with TriageCategory",
+      "seconds": 22.4,
+      "status": "ok"
+    },
+    {
+      "script": "model\\TTT&TTC_models\\randomforest_model.py",
+      "description": "TTT&TTC Random Forest: TTC/TTT with TriageCategory",
+      "seconds": 649.3,
+      "status": "ok"
+    },
+    {
+      "script": "model\\baseline\\xgboost_model.py",
+      "description": "Baseline XGBoost: t+1h occupancy WITHOUT lag/rolling features (train 2014-22/val 2023/test 2024)",
+      "seconds": 5.3,
+      "status": "ok"
+    },
+    {
+      "script": "model\\baseline\\randomforest_model.py",
+      "description": "Baseline Random Forest: t+1h occupancy WITHOUT lag/rolling features (train 2014-22/val 2023/test 2024)",
+      "seconds": 8.9,
+      "status": "ok"
+    },
+    {
+      "script": "model\\baseline\\lasso_model.py",
+      "description": "Baseline Lasso: t+1h occupancy WITHOUT lag/rolling features, alpha sweep, standardised features (train 2014-22/val 2023/test 2024)",
+      "seconds": 96.0,
+      "status": "ok"
+    },
+    {
+      "script": "model\\baseline\\xgboost_model_covid19.py",
+      "description": "Baseline XGBoost (no lag/rolling), COVID-19 split (train 2014-18/val 2019/test 2020)",
+      "seconds": 5.8,
+      "status": "ok"
+    },
+    {
+      "script": "model\\baseline\\randomforest_model_covid19.py",
+      "description": "Baseline Random Forest (no lag/rolling), COVID-19 split (train 2014-18/val 2019/test 2020)",
+      "seconds": 6.6,
+      "status": "ok"
+    },
+    {
+      "script": "model\\baseline\\xgboost_model_postcovid19.py",
+      "description": "Baseline XGBoost (no lag/rolling), post-COVID split (train 2014-18/val 2019/test 2022-2024)",
+      "seconds": 5.0,
+      "status": "ok"
+    },
+    {
+      "script": "model\\baseline\\randomforest_model_postcovid19.py",
+      "description": "Baseline Random Forest (no lag/rolling), post-COVID split (train 2014-18/val 2019/test 2022-2024)",
+      "seconds": 6.8,
+      "status": "ok"
+    },
+    {
+      "script": "model\\baseline\\compare_splits.py",
+      "description": "Baseline (no lag/rolling): 3-way split comparison (PRIMARY vs COVID-19 vs post-COVID)",
+      "seconds": 2.2,
+      "status": "ok"
+    },
+    {
+      "script": "model\\occupancy\\xgboost_model.py",
+      "description": "PRIMARY: XGBoost t+1h occupancy, full feature set with lag/rolling (train 2014-22/val 2023/test 2024)",
+      "seconds": 2.0,
+      "status": "failed"
+    }
+  ]
+}

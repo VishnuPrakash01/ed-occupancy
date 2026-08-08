@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot, section, subsection, missing_report
 
@@ -11,11 +11,11 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-# eda_backfilled_staffing.py - full 2014-2024 backfilled staffing series
+# backfilled_staffing.py - full 2014-2024 backfilled staffing series
 
-plot_dir = os.path.join(project_root, "plots", "eda", "backfilled_staffing")
-backfilled_path = os.path.join(project_root, "data", "generated", "staff_coverage_backfilled.csv")
-real_path = os.path.join(project_root, "data", "raw", "staff_coverage_daily_aggregates.csv")
+plot_dir = project_root / "plots" / "eda" / "backfilled_staffing"
+backfilled_path = project_root / "data" / "generated" / "staff_coverage_backfilled.csv"
+real_path = project_root / "data" / "raw" / "staff_coverage_daily_aggregates.csv"
 
 df = pd.read_csv(backfilled_path, parse_dates=["date"])
 real_df = pd.read_csv(real_path, parse_dates=["date"])

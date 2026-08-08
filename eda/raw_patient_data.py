@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot, section, subsection, missing_report
 
@@ -12,7 +12,7 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-# eda_raw_patient_data.py - raw patient attendance data (with TriageCategory).
+# raw_patient_data.py - raw patient attendance data (with TriageCategory).
 # Also investigates the lack-of-seasonality issue raised in the supervisor
 # meeting: "Box plots revealed that features lacked distinct seasonality
 # effects, with values appearing very similar across time."
@@ -38,8 +38,8 @@ import matplotlib.pyplot as plt
 # generated. This script's job is "investigate": quantify how weak the
 # seasonal signal actually is, so there's something concrete to hand back.
 
-plot_dir = os.path.join(project_root, "plots", "eda", "new_raw_patient_data")
-data_path = os.path.join(project_root, "data", "raw", "synthetic_dataset_student_20260713(in).csv")
+plot_dir = project_root / "plots" / "eda" / "new_raw_patient_data"
+data_path = project_root / "data" / "raw" / "synthetic_dataset_student_20260713(in).csv"
 
 df = pd.read_csv(data_path, low_memory=False)
 
@@ -362,7 +362,7 @@ save_plot(plot_dir, "16_triage_category_by_hour.png")
 # Loaded separately here (not merged - see data.py section 2 for why the
 # two files can't be combined row-for-row) purely to compare shapes.
 subsection("Old vs New Dataset - Distribution Comparison")
-old_data_path = os.path.join(project_root, "data", "raw", "synthetic_dataset_20260402(in).csv")
+old_data_path = project_root / "data" / "raw" / "synthetic_dataset_20260402(in).csv"
 old_compare_df = pd.read_csv(old_data_path, usecols=["TTC_minutes", "TTT_minutes", "HoursinEd", "Age"])
 
 compare_cols = ["TTC_minutes", "TTT_minutes", "HoursinEd", "Age"]

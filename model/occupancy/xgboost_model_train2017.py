@@ -1,10 +1,10 @@
-import os
 import sys
 import json
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 from _data import load_hourly, time_split, evaluate
@@ -32,10 +32,10 @@ from xgboost import XGBRegressor
 # Time-based split: Train 2017-2022, Val 2023, Test 2024 (same val/test
 # years as xgboost_model.py; only the training start year changes).
 
-plot_dir = os.path.join(project_root, "plots", "occupancy", "xgboost_train2017")
-data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "occupancy")
-os.makedirs(models_dir, exist_ok=True)
+plot_dir = project_root / "plots" / "occupancy" / "xgboost_train2017"
+data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
+models_dir = project_root / "data" / "models" / "occupancy"
+models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
 train_years = range(2017, 2023)
@@ -71,9 +71,9 @@ print(f"{'='*50}")
 print(results_df.to_string(index=False))
 
 # Head-to-head against the 2014-start model, if it has already been run
-baseline_meta_path = os.path.join(models_dir, "occupancy_xgboost_model_meta.json")
-baseline_pred_path = os.path.join(models_dir, "occupancy_predictions_2024_xgboost_all_data.csv")
-if os.path.exists(baseline_pred_path):
+baseline_meta_path = models_dir / "occupancy_xgboost_model_meta.json"
+baseline_pred_path = models_dir / "occupancy_predictions_2024_xgboost_all_data.csv"
+if baseline_pred_path.exists():
     baseline_out = pd.read_csv(baseline_pred_path, index_col=0)
     from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
     b_mae = mean_absolute_error(baseline_out["actual"], baseline_out["predicted"])
@@ -88,8 +88,9 @@ if os.path.exists(baseline_pred_path):
         {"train_window": "2017-2022 (this run)", "MAE": test_row["MAE"], "RMSE": test_row["RMSE"], "R2": test_row["R2"]},
     ])
     print(compare_df.to_string(index=False))
-    compare_df.to_csv(os.path.join(models_dir, "occupancy_train_window_comparison.csv"), index=False)
-    print(f"\nSaved: {os.path.join(models_dir, 'occupancy_train_window_comparison.csv')}")
+    comparison_path = models_dir / "occupancy_train_window_comparison.csv"
+    compare_df.to_csv(comparison_path, index=False)
+    print(f"\nSaved: {comparison_path}")
 else:
     print(f"\n[Note] {baseline_pred_path} not found yet - run occupancy/xgboost_model.py "
           f"first (or via main.py) to get the 2014-start comparison numbers.")
@@ -142,13 +143,13 @@ test_out["actual"] = y_test.values
 test_out["predicted"] = test_pred
 test_out["error"] = test_out["actual"] - test_out["predicted"]
 
-out_path = os.path.join(models_dir, f"occupancy_predictions_{max(test_years)}_xgboost_train2017.csv")
+out_path = models_dir / f"occupancy_predictions_{max(test_years)}_xgboost_train2017.csv"
 test_out.to_csv(out_path)
 print(f"\nSaved: {out_path}")
 
-model_path = os.path.join(models_dir, "occupancy_xgboost_model_train2017.joblib")
+model_path = models_dir / "occupancy_xgboost_model_train2017.joblib"
 joblib.dump(model, model_path)
-meta_path = os.path.join(models_dir, "occupancy_xgboost_model_train2017_meta.json")
+meta_path = models_dir / "occupancy_xgboost_model_train2017_meta.json"
 with open(meta_path, "w") as f:
     json.dump({"feature_cols": feature_cols, "predict_hours_ahead": predict_hours_ahead,
                "ed_capacity": 57, "train_years": [min(train_years), max(train_years)],

@@ -1,10 +1,10 @@
-import os
 import sys
 import json
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 from _data import load_hourly, time_split, evaluate
@@ -19,13 +19,12 @@ from sklearn.preprocessing import StandardScaler
 # lasso/lasso_model_topfeatures.py
 #
 # Follow-up requested by Alison O'Connor (meeting, 2 Aug 2026): re-run Lasso
-# restricted to the features XGBoost identifies as most valuable, while
-# explicitly keeping ALL lag/rolling history features regardless of their
-# individual importance rank - the meeting's framing was that lag features
-# are the known key driver of accuracy (see lasso_model.py vs
-# baseline/lasso_model.py), and the open question is how much of the
-# remaining 25-feature set is actually doing any work once lag/roll history
-# is already present.
+# restricted to the features XGBoost identifies as most valuable. The
+# importance threshold is applied uniformly to every feature, including
+# lag_*/roll_* history features - no feature is exempt, so this also tests
+# whether any individual lag/rolling feature (e.g. lag_2h, roll_std_24h)
+# fails to clear the same bar as everything else, rather than assuming
+# lag/roll history is automatically worth keeping in full.
 #
 # "Most valuable per XGBoost" is read off
 # data/models/occupancy/occupancy_rashomon_importance_matrix.csv - the mean
@@ -34,24 +33,24 @@ from sklearn.preprocessing import StandardScaler
 # selection is not sensitive to one particular (depth, n_estimators) choice.
 #
 # Selection rule (applied programmatically below, not hand-picked):
-#   - every lag_*/roll_* column is kept unconditionally.
-#   - every other column is kept only if its mean Rashomon importance exceeds
-#     IMPORTANCE_THRESHOLD.
+#   - every column, lag/roll included, is kept only if its mean Rashomon
+#     importance exceeds IMPORTANCE_THRESHOLD.
 #
 # Same PRIMARY split, same standardisation + alpha-sweep procedure as
 # lasso/lasso_model.py, so the only thing that changes between the two
 # scripts is the feature set - this isolates the effect of dropping
-# low-importance features while lag/roll history is held fixed.
+# low-importance features, judged on the same terms across the whole
+# feature set.
 #
 # Time-based split: Train 2014-2022, Val 2023, Test 2024.
 
-IMPORTANCE_THRESHOLD = 0.001  # mean Rashomon importance; see selection rule above
+IMPORTANCE_THRESHOLD = 0.01  # mean Rashomon importance; see selection rule above
 
-plot_dir = os.path.join(project_root, "plots", "lasso", "topfeatures")
-data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "lasso")
-importance_path = os.path.join(project_root, "data", "models", "occupancy", "occupancy_rashomon_importance_matrix.csv")
-os.makedirs(models_dir, exist_ok=True)
+plot_dir = project_root / "plots" / "lasso" / "topfeatures"
+data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
+models_dir = project_root / "data" / "models" / "lasso"
+importance_path = project_root / "data" / "models" / "occupancy" / "occupancy_rashomon_importance_matrix.csv"
+models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
 train_years = range(2014, 2023)
@@ -62,22 +61,30 @@ alphas = [0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0]
 
 model_df, feature_cols = load_hourly(data_path, predict_hours_ahead)
 
-# --- Feature selection: XGBoost-important features, lag/roll always kept ---
+# --- Feature selection: importance threshold applied to ALL features ---
 importance_df = pd.read_csv(importance_path)
 importance_df["mean_importance"] = importance_df.drop(columns=["Feature"]).mean(axis=1)
 importance_lookup = dict(zip(importance_df["Feature"], importance_df["mean_importance"]))
 
 lag_roll_cols = [c for c in feature_cols if c.startswith("lag_") or c.startswith("roll_")]
-other_cols = [c for c in feature_cols if c not in lag_roll_cols]
-kept_other = [c for c in other_cols if importance_lookup.get(c, 0.0) > IMPORTANCE_THRESHOLD]
-dropped_other = [c for c in other_cols if c not in kept_other]
 
-selected_features = [c for c in feature_cols if c in lag_roll_cols or c in kept_other]
+selected_features = [c for c in feature_cols if importance_lookup.get(c, 0.0) > IMPORTANCE_THRESHOLD]
+dropped_features = [c for c in feature_cols if c not in selected_features]
+
+lag_roll_kept = [c for c in lag_roll_cols if c in selected_features]
+lag_roll_dropped = [c for c in lag_roll_cols if c in dropped_features]
+kept_other = [c for c in selected_features if c not in lag_roll_cols]
+dropped_other = [c for c in dropped_features if c not in lag_roll_cols]
 
 print(f"\n{'='*60}")
-print("FEATURE SELECTION (top XGBoost/Rashomon features + all lag/roll)")
+print("FEATURE SELECTION (importance threshold applied to ALL features, no lag/roll exemption)")
 print(f"{'='*60}")
-print(f"Lag/roll features kept unconditionally ({len(lag_roll_cols)}): {lag_roll_cols}")
+print(f"Lag/roll features kept ({len(lag_roll_kept)}/{len(lag_roll_cols)}):")
+for c in lag_roll_kept:
+    print(f"  {c:30s} mean_importance={importance_lookup.get(c, 0.0):.5f}")
+print(f"Lag/roll features DROPPED despite being lag/roll ({len(lag_roll_dropped)}/{len(lag_roll_cols)}):")
+for c in lag_roll_dropped:
+    print(f"  {c:30s} mean_importance={importance_lookup.get(c, 0.0):.5f}")
 print(f"\nOther features kept (mean importance > {IMPORTANCE_THRESHOLD}):")
 for c in kept_other:
     print(f"  {c:30s} mean_importance={importance_lookup.get(c, 0.0):.5f}")
@@ -194,27 +201,27 @@ test_out["actual"] = y_test.values
 test_out["predicted"] = test_pred
 test_out["error"] = test_out["actual"] - test_out["predicted"]
 
-out_path = os.path.join(models_dir, f"lasso_topfeatures_predictions_{max(test_years)}.csv")
+out_path = models_dir / f"lasso_topfeatures_predictions_{max(test_years)}.csv"
 test_out.to_csv(out_path)
 print(f"\nSaved: {out_path}")
 
 # Persist model + scaler + coefficients + meta
-model_path = os.path.join(models_dir, "lasso_topfeatures_model.joblib")
+model_path = models_dir / "lasso_topfeatures_model.joblib"
 joblib.dump(best_model, model_path)
-scaler_path = os.path.join(models_dir, "lasso_topfeatures_scaler.joblib")
+scaler_path = models_dir / "lasso_topfeatures_scaler.joblib"
 joblib.dump(scaler, scaler_path)
 
-alpha_sweep_path = os.path.join(models_dir, "lasso_topfeatures_alpha_sweep.csv")
+alpha_sweep_path = models_dir / "lasso_topfeatures_alpha_sweep.csv"
 alpha_df.to_csv(alpha_sweep_path, index=False)
 
-coefs_path = os.path.join(models_dir, "lasso_topfeatures_coefficients.csv")
+coefs_path = models_dir / "lasso_topfeatures_coefficients.csv"
 coefs.to_csv(coefs_path, index=False)
 
 # Comparison against the full 25-feature Lasso (lasso_model.py), if it has
 # already been run and saved its meta.json.
-full_meta_path = os.path.join(models_dir, "lasso_model_meta.json")
+full_meta_path = models_dir / "lasso_model_meta.json"
 comparison = None
-if os.path.exists(full_meta_path):
+if full_meta_path.exists():
     with open(full_meta_path) as f:
         full_meta = json.load(f)
     comparison = {
@@ -229,15 +236,17 @@ if os.path.exists(full_meta_path):
     for k, v in comparison.items():
         print(f"  {k}: {v}")
 
-meta_path = os.path.join(models_dir, "lasso_topfeatures_model_meta.json")
+meta_path = models_dir / "lasso_topfeatures_model_meta.json"
 with open(meta_path, "w") as f:
     json.dump({
         "feature_cols": selected_features, "n_features": len(selected_features),
         "n_features_full": len(feature_cols),
-        "lag_roll_cols_kept": lag_roll_cols,
+        "lag_roll_cols_kept": lag_roll_kept,
+        "lag_roll_cols_dropped": lag_roll_dropped,
         "other_cols_kept": kept_other,
         "other_cols_dropped": dropped_other,
         "importance_threshold": IMPORTANCE_THRESHOLD,
+        "no_lag_roll_exemption": True,
         "importance_source": "data/models/occupancy/occupancy_rashomon_importance_matrix.csv (mean over 16 Rashomon models)",
         "predict_hours_ahead": predict_hours_ahead,
         "ed_capacity": 57, "test_years": list(test_years),

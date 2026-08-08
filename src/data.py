@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 
@@ -22,14 +22,14 @@ Section order:
     4. Merge + save: patient data (TriageCategory) + full staff
 """
 
-staff_path      = "../data/raw/staff_coverage_daily_aggregates.csv"
-full_staff_path = "../data/generated/staff_coverage_backfilled.csv"
+staff_path      = Path("../data/raw/staff_coverage_daily_aggregates.csv")
+full_staff_path = Path("../data/generated/staff_coverage_backfilled.csv")
 
 """
 1. RAW PATIENT DATA (with TriageCategory)
 """
 
-patient_path = "../data/raw/synthetic_dataset_student_20260713(in).csv"
+patient_path = Path("../data/raw/synthetic_dataset_student_20260713(in).csv")
 patient_df = pd.read_csv(patient_path, low_memory=False)
 
 print(f"[patient_df] {patient_df.shape[0]:,} rows x {patient_df.shape[1]} columns")
@@ -66,7 +66,7 @@ if "TriageCategory" in patient_df.columns:
     plt.xlabel("Year")
     plt.title("TriageCategory Missingness by Year")
     plt.tight_layout()
-    save_plot(os.path.join(project_root, "plots", "data"), "triage_category_missing_by_year.png")
+    save_plot(project_root / "plots" / "data", "triage_category_missing_by_year.png")
 
 missing_pct = (patient_df.isnull().sum() / len(patient_df) * 100)
 missing_report = missing_pct[missing_pct > 0].sort_values(ascending=False)
@@ -90,8 +90,9 @@ Direct left join against the real, sparse rota - NOT used for modelling.
 Quantifies exactly how much of the full patient date range has no real
 staffing ground truth (everything outside the Jul 2024-Jan 2025 rota
 window), and gives preprocessing.py's later backfill-vs-actual validation
-step something to check against. See MDs/Chapter3_Methodology.md Section
-3.2.1 for the write-up of this diagnostic.
+step something to check against. See MDs/Chapter3_Methodology.md /
+LaTeX_Chapters/Chapter3_Methodology.tex, Section 3.1.1 (First merge
+attempt) for the write-up of this diagnostic.
 """
 
 merged_actual_staff = pd.merge(patient_df, staff_df, on="date", how="left")
@@ -102,8 +103,8 @@ print(f"Shape      : {merged_actual_staff.shape}")
 print(f"Rows with no real staffing ground truth: {actual_staff_missing_pct:.1f}% "
       f"(everything outside Jul 2024-Jan 2025)")
 
-merged_actual_staff_path = "../data/merged/merged_patient_staff_data.csv"
-os.makedirs(os.path.dirname(merged_actual_staff_path), exist_ok=True)
+merged_actual_staff_path = Path("../data/merged/merged_patient_staff_data.csv")
+merged_actual_staff_path.parent.mkdir(parents=True, exist_ok=True)
 merged_actual_staff.to_csv(merged_actual_staff_path, index=False)
 print(f"[merged_actual_staff]  Saved to {merged_actual_staff_path}")
 
@@ -143,7 +144,7 @@ print(f"Date range : {merged_full_staff_df_with_triagecategory['DATE'].min().dat
       f"{merged_full_staff_df_with_triagecategory['DATE'].max().date()}")
 print(f"Nulls      : {merged_full_staff_df_with_triagecategory.isnull().sum().to_dict()}")
 
-merged_with_triage_path = "../data/merged/merged_patient_fullstaff_dataset_with_triagecategory.csv"
-os.makedirs(os.path.dirname(merged_with_triage_path), exist_ok=True)
+merged_with_triage_path = Path("../data/merged/merged_patient_fullstaff_dataset_with_triagecategory.csv")
+merged_with_triage_path.parent.mkdir(parents=True, exist_ok=True)
 merged_full_staff_df_with_triagecategory.to_csv(merged_with_triage_path, index=False)
 print(f"[merged_full_staff_df_with_triagecategory]  Saved to {merged_with_triage_path}")

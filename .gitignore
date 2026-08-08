@@ -44,8 +44,10 @@ MDs/*
 !MDs/Chapter1_Introduction.docx
 !MDs/Chapter2_LiteratureReview.md
 !MDs/Chapter3_Methodology.md
+!MDs/Chapter4_Results.md
 !MDs/Math_Writing_Style_Guide.md
 !MDs/Project_Memory.md
+!MDs/references.bib
 
 # --- Empty placeholder folders (kept locally, nothing to track yet) ---
 references/

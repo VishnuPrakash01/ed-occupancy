@@ -1,21 +1,18 @@
+from pathlib import Path
+
 import pandas as pd
-from data import patient_df
 
 # ---------------------------------------------------------------------------
 # features.py
-# Computes hourly ED occupancy (patients physically present at each hour)
-# from the raw patient dataset (with TriageCategory).
-#
-#   occupancy_with_triagecategory (patient data, TriageCategory added,
-#                                   DATE fixed 2026-07-13)
+# Computes hourly ED occupancy (patients physically present at each hour) from the raw patient dataset (with TriageCategory).
 #     -> data/processed/hourly_occupancy_with_triagecategory.csv
 #     -> data/processed/patient_with_occupancy_with_triagecategory.csv
 #     Adds hourly arrival counts broken down by TriageCategory
-#     (arrivals_triage_<level>). TriageCategory is 100%/91.7% missing for
-#     2014/2015/2016 (electronic capture only started 2017, per supervisor) -
-#     those rows are bucketed into an explicit arrivals_triage_UNKNOWN column
-#     rather than dropped, so the gap stays visible instead of being silently
-#     absorbed into the totals.
+#     (arrivals_triage_<level>). TriageCategory is 100% missing for 2014-2015
+#     and ~91.8% missing for 2016 (electronic capture only started 2017, per
+#     supervisor) - those rows are bucketed into an explicit
+#     arrivals_triage_UNKNOWN column rather than dropped, so the gap stays
+#     visible instead of being silently absorbed into the totals.
 #
 # Method: Sweep-line algorithm
 #   +1 event at arrival_hour, -1 event at departure_hour.
@@ -28,7 +25,8 @@ ed_capacity     = 57     # UHL ED physical capacity: ambulatory assessment bays 
                          # CDU beds + cubicles + resus bays (HIQA 2025 Data Analysis
                          # Report, Table 3.4). The 82 figure in HIQA May 2024 inspection
                          # referred to 82 PATIENTS present at inspection, not bed count.
-staff_path = "../data/generated/staff_coverage_backfilled.csv"
+staff_path = Path("../data/generated/staff_coverage_backfilled.csv")
+merged_with_triage_path = Path("../data/merged/merged_patient_fullstaff_dataset_with_triagecategory.csv")
 
 full_staff_df = pd.read_csv(
     staff_path,
@@ -36,6 +34,10 @@ full_staff_df = pd.read_csv(
     parse_dates=["date"],
 )
 full_staff_df["date"] = pd.to_datetime(full_staff_df["date"])
+
+patient_df = pd.read_csv(merged_with_triage_path, parse_dates=["DATE", "date"], low_memory=False)
+print(f"[patient_df] Loaded from {merged_with_triage_path}: "
+      f"{patient_df.shape[0]:,} rows x {patient_df.shape[1]} columns")
 
 
 def build_hourly_occupancy(patient_df, hourly_output_path, patient_output_path, include_triage=True):
@@ -99,11 +101,7 @@ def build_hourly_occupancy(patient_df, hourly_output_path, patient_output_path, 
     hourly["year"]        = hourly.index.year
     hourly["is_weekend"]  = (hourly["day_of_week"] >= 5).astype(int)
 
-    # ISO week number (Alison O'Connor, meeting - added to test whether
-    # lag_168h's importance is genuinely a 1-week-cycle effect or is really
-    # proxying for week-of-year/seasonality; ISO week handles the
-    # year-boundary edge case correctly, e.g. 31 Dec can belong to week 1
-    # of the following ISO year).
+    # Added to test whether lag_168h's importance is genuinely a 1-week-cycle effect or is really proxying for week-of-year/seasonality.
     hourly["week_of_year"] = hourly.index.isocalendar().week.astype(int)
 
     season_map = {12: "WINTER", 1: "WINTER", 2: "WINTER",
@@ -262,7 +260,7 @@ print("=" * 70)
 
 hourly_with_triagecategory, patients_with_triagecategory = build_hourly_occupancy(
     patient_df,
-    hourly_output_path="../data/processed/hourly_occupancy_with_triagecategory.csv",
-    patient_output_path="../data/processed/patient_with_occupancy_with_triagecategory.csv",
+    hourly_output_path=Path("../data/processed/hourly_occupancy_with_triagecategory.csv"),
+    patient_output_path=Path("../data/processed/patient_with_occupancy_with_triagecategory.csv"),
     include_triage=True,
 )

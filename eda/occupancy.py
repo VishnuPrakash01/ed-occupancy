@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot, save_table_as_image, section, subsection, missing_report
 
@@ -12,11 +12,11 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-# eda_occupancy.py - hourly occupancy series, the primary modelling dataset
+# occupancy.py - hourly occupancy series, the primary modelling dataset
 # Reads the raw patient dataset (with TriageCategory).
 
-plot_dir = os.path.join(project_root, "plots", "eda", "occupancy")
-data_path = os.path.join(project_root, "data", "processed", "hourly_occupancy_with_triagecategory.csv")
+plot_dir = project_root / "plots" / "eda" / "occupancy"
+data_path = project_root / "data" / "processed" / "hourly_occupancy_with_triagecategory.csv"
 ed_capacity = 57
 
 df = pd.read_csv(data_path, parse_dates=["datetime"])

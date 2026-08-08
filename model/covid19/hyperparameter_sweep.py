@@ -1,10 +1,10 @@
-import os
 import sys
 import json
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 from _data import load_hourly, time_split, evaluate
@@ -41,10 +41,10 @@ from xgboost import XGBRegressor
 # (16 combinations total). Runtime scales with len(depths) *
 # len(n_estimators_list) - trim either list below for a faster/coarser run.
 
-plot_dir = os.path.join(project_root, "plots", "covid19", "hyperparameter_sweep")
-data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "covid19")
-os.makedirs(models_dir, exist_ok=True)
+plot_dir = project_root / "plots" / "covid19" / "hyperparameter_sweep"
+data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
+models_dir = project_root / "data" / "models" / "covid19"
+models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
 train_years = range(2014, 2019)
@@ -223,8 +223,8 @@ else:
     print(f"  Mean : {offdiag.mean():.3f}   Min : {offdiag.min():.3f}   Max : {offdiag.max():.3f}  "
           f"(1.0 = identical rankings, 0 = no relationship)")
 
-    importance_matrix.to_csv(os.path.join(models_dir, "covid19_rashomon_importance_matrix.csv"))
-    importance_spearman.to_csv(os.path.join(models_dir, "covid19_rashomon_importance_spearman.csv"))
+    importance_matrix.to_csv(models_dir / "covid19_rashomon_importance_matrix.csv")
+    importance_spearman.to_csv(models_dir / "covid19_rashomon_importance_spearman.csv")
 
     plt.figure(figsize=(8, 6))
     sns.heatmap(importance_spearman, annot=(len(combo_labels) <= 8), fmt=".3f", cmap="coolwarm", vmin=0, vmax=1)
@@ -252,8 +252,8 @@ else:
     print(f"\nPairwise Pearson correlation of raw predictions across the Rashomon set:")
     print(f"  Mean : {offdiag_pred.mean():.4f}   Min : {offdiag_pred.min():.4f}   Max : {offdiag_pred.max():.4f}")
 
-    pred_matrix.to_csv(os.path.join(models_dir, "covid19_rashomon_predictions.csv"))
-    pred_pairwise_corr.to_csv(os.path.join(models_dir, "covid19_rashomon_predictions_pearson.csv"))
+    pred_matrix.to_csv(models_dir / "covid19_rashomon_predictions.csv")
+    pred_pairwise_corr.to_csv(models_dir / "covid19_rashomon_predictions_pearson.csv")
 
     plt.figure(figsize=(9, 5))
     plt.hist(pred_matrix["range"], bins=40, color="#4a6fa5")
@@ -279,15 +279,15 @@ else:
     save_plot(plot_dir, "rashomon_predictions_overlay_30d.png")
 
 # Save full results grid
-out_path = os.path.join(models_dir, "covid19_hyperparameter_sweep.csv")
+out_path = models_dir / "covid19_hyperparameter_sweep.csv"
 results_df.to_csv(out_path, index=False)
 print(f"\nSaved: {out_path}")
 
 # Persist the best model + its feature column order and chosen hyperparameters
 best_model = models_by_combo[(best_depth, best_n_est)]
-model_path = os.path.join(models_dir, "covid19_xgboost_model_tuned.joblib")
+model_path = models_dir / "covid19_xgboost_model_tuned.joblib"
 joblib.dump(best_model, model_path)
-meta_path = os.path.join(models_dir, "covid19_xgboost_model_tuned_meta.json")
+meta_path = models_dir / "covid19_xgboost_model_tuned_meta.json"
 with open(meta_path, "w") as f:
     json.dump({
         "feature_cols": feature_cols, "predict_hours_ahead": predict_hours_ahead,
@@ -301,3 +301,4 @@ print(f"Saved best model: {model_path}")
 print(f"Saved metadata: {meta_path}")
 
 print("\nHyperparameter sweep (COVID-19 subset, XGBoost) complete.")
+98

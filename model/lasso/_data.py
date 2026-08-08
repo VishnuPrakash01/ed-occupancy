@@ -21,12 +21,12 @@ utils.py (2026-07-25 cleanup pass). Re-exported below so `from _data import
 load_hourly, time_split, evaluate` in lasso_model.py keeps working.
 """
 
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 import numpy as np
 import pandas as pd

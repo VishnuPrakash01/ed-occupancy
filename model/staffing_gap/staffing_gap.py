@@ -1,10 +1,10 @@
-import os
 import sys
 import json
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot, save_table_as_image
 
@@ -82,10 +82,10 @@ import matplotlib.pyplot as plt
 #     avg_concurrent and calendar columns only (staffing isn't a modelled
 #     target anywhere in this pipeline, so it's used as-is).
 
-plot_dir = os.path.join(project_root, "plots", "staffing_gap")
-data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "staffing_gap")
-os.makedirs(models_dir, exist_ok=True)
+plot_dir = project_root / "plots" / "staffing_gap"
+data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
+models_dir = project_root / "data" / "models" / "staffing_gap"
+models_dir.mkdir(parents=True, exist_ok=True)
 
 test_year = 2024
 
@@ -100,14 +100,12 @@ REVIEWS_PER_HOUR = {
     "4.0": 0.5,   # every 2 hours
 }
 
-triage_pred_dir = os.path.join(project_root, "data", "models", "triage_occupancy")
+triage_pred_dir = project_root / "data" / "models" / "triage_occupancy"
 
 pred = None
 for lvl in REVIEWS_PER_HOUR:
-    pred_path = os.path.join(
-        triage_pred_dir, f"triage_occupancy_predictions_{test_year}_xgboost_triage{lvl}.csv"
-    )
-    if not os.path.exists(pred_path):
+    pred_path = triage_pred_dir / f"triage_occupancy_predictions_{test_year}_xgboost_triage{lvl}.csv"
+    if not pred_path.exists():
         raise FileNotFoundError(
             f"Missing {pred_path}. Run model/triage_occupancy/xgboost_model.py first "
             f"(Phase 1 per-triage-level census model) - this script runs off its saved predictions."
@@ -390,31 +388,31 @@ out_cols = ["avg_concurrent", "is_real_staffing", "total_required_reviews", "tot
            [f"actual_triage_{lvl}" for lvl in REVIEWS_PER_HOUR] + \
            required_cols_out + actual_required_cols_out + \
            nurse_total_cols + [c for cols in nurse_level_cols.values() for c in cols]
-hourly_out_path = os.path.join(models_dir, f"staffing_gap_hourly_{test_year}.csv")
+hourly_out_path = models_dir / f"staffing_gap_hourly_{test_year}.csv"
 df[out_cols].to_csv(hourly_out_path)
 print(f"\nSaved: {hourly_out_path}")
 
-summary_path = os.path.join(models_dir, f"staffing_gap_summary_{test_year}.csv")
+summary_path = models_dir / f"staffing_gap_summary_{test_year}.csv"
 summary_df.to_csv(summary_path)
 print(f"Saved: {summary_path}")
 
-nurse_summary_path = os.path.join(models_dir, f"nurse_fte_sensitivity_summary_{test_year}.csv")
+nurse_summary_path = models_dir / f"nurse_fte_sensitivity_summary_{test_year}.csv"
 nurse_summary_df.to_csv(nurse_summary_path)
 print(f"Saved: {nurse_summary_path}")
 
-feasibility_path = os.path.join(models_dir, f"feasibility_summary_{test_year}.csv")
+feasibility_path = models_dir / f"feasibility_summary_{test_year}.csv"
 feasibility_df.to_csv(feasibility_path)
 print(f"Saved: {feasibility_path}")
 
-level_nurse_path = os.path.join(models_dir, f"nurse_fte_by_triage_level_{test_year}.csv")
+level_nurse_path = models_dir / f"nurse_fte_by_triage_level_{test_year}.csv"
 level_nurse_df.to_csv(level_nurse_path)
 print(f"Saved: {level_nurse_path}")
 
-by_hour_path = os.path.join(models_dir, f"staffing_gap_by_hour_{test_year}.csv")
+by_hour_path = models_dir / f"staffing_gap_by_hour_{test_year}.csv"
 by_hour.to_csv(by_hour_path, index=False)
 print(f"Saved: {by_hour_path}")
 
-meta_path = os.path.join(models_dir, f"staffing_gap_meta_{test_year}.json")
+meta_path = models_dir / f"staffing_gap_meta_{test_year}.json"
 with open(meta_path, "w") as f:
     json.dump({
         "source_guideline": "EMEWS - NCEC National Clinical Guideline No. 18, Department of Health (Ireland), October 2018, Section 2.9.1 / Figure 2",

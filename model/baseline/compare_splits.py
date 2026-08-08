@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 
@@ -35,8 +35,8 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 # period - i.e. whether removing lag/rolling features costs more, less, or
 # about the same across a normal year gap vs a genuine demand-regime change.
 
-models_dir = os.path.join(project_root, "data", "models", "baseline")
-plot_dir = os.path.join(project_root, "plots", "baseline", "compare_splits")
+models_dir = project_root / "data" / "models" / "baseline"
+plot_dir = project_root / "plots" / "baseline" / "compare_splits"
 
 pred_files = {
     ("PRIMARY (test 2024)", "XGBoost"):       "baseline_predictions_2024_xgboost.csv",
@@ -50,8 +50,8 @@ pred_files = {
 rows = []
 missing = []
 for (split_label, model_label), filename in pred_files.items():
-    path = os.path.join(models_dir, filename)
-    if not os.path.exists(path):
+    path = models_dir / filename
+    if not path.exists():
         missing.append(filename)
         continue
     df = pd.read_csv(path, index_col=0)
@@ -70,7 +70,7 @@ for (split_label, model_label), filename in pred_files.items():
 if missing:
     print("WARNING: some prediction files were not found (run the corresponding training script first):")
     for m in missing:
-        print(f"  - {os.path.join(models_dir, m)}")
+        print(f"  - {models_dir / m}")
 
 if not rows:
     print("\nNo prediction files found yet - nothing to compare. Run the six "
@@ -87,7 +87,7 @@ print("BASELINE (no lag/rolling) — Test-set comparison across all three splits
 print(f"{'='*70}")
 print(compare_df.to_string(index=False))
 
-out_path = os.path.join(models_dir, "baseline_all_splits_comparison.csv")
+out_path = models_dir / "baseline_all_splits_comparison.csv"
 compare_df.to_csv(out_path, index=False)
 print(f"\nSaved: {out_path}")
 

@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot, section, subsection, missing_report, decode_label_encoded
 
@@ -12,12 +12,12 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-# eda_full_merged.py - cleaned patient + staffing merge (post preprocessing.py)
+# full_merged.py - cleaned patient + staffing merge (post preprocessing.py)
 # Reads the raw patient dataset (with TriageCategory).
 
-plot_dir = os.path.join(project_root, "plots", "eda", "full_merged")
-data_path = os.path.join(project_root, "data", "processed", "processed_merged_dataset_with_triagecategory.csv")
-raw_path = os.path.join(project_root, "data", "raw", "synthetic_dataset_student_20260713(in).csv")
+plot_dir = project_root / "plots" / "eda" / "full_merged"
+data_path = project_root / "data" / "processed" / "processed_merged_dataset_with_triagecategory.csv"
+raw_path = project_root / "data" / "raw" / "synthetic_dataset_student_20260713(in).csv"
 
 df = pd.read_csv(data_path, parse_dates=["DATE", "date"])
 

@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 from _data import load_hourly, time_split, evaluate
@@ -19,10 +19,10 @@ from sklearn.ensemble import RandomForestRegressor
 #
 # Time-based split: Train 2014-2018, Val 2019, Test 2022-2024
 
-plot_dir = os.path.join(project_root, "plots", "post_covid19", "randomforest")
-data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "post_covid19")
-os.makedirs(models_dir, exist_ok=True)
+plot_dir = project_root / "plots" / "post_covid19" / "randomforest"
+data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
+models_dir = project_root / "data" / "models" / "post_covid19"
+models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
 train_years = range(2014, 2019)
@@ -114,7 +114,7 @@ test_out["actual"] = y_test.values
 test_out["predicted"] = test_pred
 test_out["error"] = test_out["actual"] - test_out["predicted"]
 
-out_path = os.path.join(models_dir, f"post_covid19_predictions_{min(test_years)}_{max(test_years)}_randomforest.csv")
+out_path = models_dir / f"post_covid19_predictions_{min(test_years)}_{max(test_years)}_randomforest.csv"
 test_out.to_csv(out_path)
 print(f"\nSaved: {out_path}")
 print("\nPost-COVID recovery Random Forest occupancy model complete.")

@@ -62,29 +62,39 @@ Usage:
   python main.py
 """
 
-import importlib, sys, os, subprocess
+import sys
+import json
+import platform
+import subprocess
+from datetime import datetime
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-eda_dir = os.path.join(project_root, "eda")
-model_dir = os.path.join(project_root, "model")
+project_root = Path(__file__).resolve().parent.parent
+src_dir = project_root / "src"
+eda_dir = project_root / "eda"
+model_dir = project_root / "model"
+logs_dir = project_root / "logs"
 
-# toggle this to compare model performance with vs without mismatches
-exclude_mismatches = False   # True = remove time_bin_mismatch rows before modelling
-os.environ["EXCLUDE_MISMATCHES"] = str(exclude_mismatches)
+RANDOM_SEED = 42  # documentation only - see note below
+
+REQUIRED_INPUT_FILES = [
+    project_root / "data" / "raw" / "synthetic_dataset_student_20260713(in).csv",
+    project_root / "data" / "raw" / "staff_coverage_daily_aggregates.csv",
+]
 
 src_steps = [
-    ("backfill_staff", "Generate backfilled staffing 2014-2024 (1.6% annual decay)"),
-    ("data",           "Load and merge patient (TriageCategory) + staffing datasets"),
-    ("features",       "Sweep-line occupancy + trolley count + admission load ratio"),
-    ("preprocessing",  "Preprocessing & feature engineering"),
+    ("backfill_staff.py", "Generate backfilled staffing 2014-2024 (1.6% annual decay)"),
+    ("data.py",           "Load and merge patient (TriageCategory) + staffing datasets"),
+    ("features.py",       "Sweep-line occupancy + trolley count + admission load ratio"),
+    ("preprocessing.py",  "Preprocessing & feature engineering"),
 ]
 
 eda_scripts = [
-    ("eda_raw_patient_data.py",     "EDA: raw synthetic patient data (TriageCategory dataset)"),
-    ("eda_raw_staffing.py",         "EDA: real rota staffing (Jul 2024-Jan 2025)"),
-    ("eda_backfilled_staffing.py",  "EDA: backfilled staffing 2014-2024"),
-    ("eda_full_merged.py",          "EDA: processed patient + staffing merge"),
-    ("eda_occupancy.py",            "EDA: hourly occupancy (primary modelling dataset)"),
+    ("raw_patient_data.py",     "EDA: raw synthetic patient data (TriageCategory dataset)"),
+    ("raw_staffing.py",         "EDA: real rota staffing (Jul 2024-Jan 2025)"),
+    ("backfilled_staffing.py",  "EDA: backfilled staffing 2014-2024"),
+    ("full_merged.py",          "EDA: processed patient + staffing merge"),
+    ("occupancy.py",            "EDA: hourly occupancy (primary modelling dataset)"),
 ]
 
 model_scripts = [
@@ -113,36 +123,76 @@ model_scripts = [
     ("staffing_gap/staffing_gap.py", "Phase 2 staff-allocation roadmap: required post-triage nursing reviews (EMEWS Guideline No. 18) vs actual staffing, PRIMARY test year 2024"),
 ]
 
-if __name__ == "__main__":
-    for module_name, description in src_steps:
-        print(f"\n{'='*60}")
-        print(f"STEP: {description}")
-        print(f"{'='*60}")
-        try:
-            importlib.import_module(module_name)
-        except Exception as e:
-            print(f"ERROR in {module_name}: {e}")
-            sys.exit(1)
+def validate_pipeline_inputs():
+    """Fail fast: check raw inputs and every referenced script exist before running anything."""
+    missing_inputs = [str(p) for p in REQUIRED_INPUT_FILES if not p.exists()]
+    if missing_inputs:
+        raise FileNotFoundError("Missing required input file(s):\n" + "\n".join(missing_inputs))
 
-    for script_name, description in eda_scripts:
-        print(f"\n{'='*60}")
-        print(f"STEP: {description}")
-        print(f"{'='*60}")
-        result = subprocess.run([sys.executable, os.path.join(eda_dir, script_name)], cwd=eda_dir)
-        if result.returncode != 0:
-            print(f"ERROR in {script_name}")
-            sys.exit(1)
+    all_scripts = (
+        [src_dir / name for name, _ in src_steps]
+        + [eda_dir / name for name, _ in eda_scripts]
+        + [model_dir / rel for rel, _ in model_scripts]
+    )
+    missing_scripts = [str(p) for p in all_scripts if not p.exists()]
+    if missing_scripts:
+        raise FileNotFoundError("Missing pipeline script(s):\n" + "\n".join(missing_scripts))
 
-    for script_rel_path, description in model_scripts:
-        print(f"\n{'='*60}")
-        print(f"STEP: {description}")
-        print(f"{'='*60}")
-        script_path = os.path.join(model_dir, *script_rel_path.split("/"))
-        result = subprocess.run([sys.executable, script_path], cwd=os.path.dirname(script_path))
-        if result.returncode != 0:
-            print(f"ERROR in {script_rel_path}")
-            sys.exit(1)
+    print(f"Input validation OK: {len(REQUIRED_INPUT_FILES)} raw file(s), {len(all_scripts)} script(s) found.")
 
+
+def run_script(script_path, description, step_timings):
     print(f"\n{'='*60}")
-    print("Pipeline complete.")
+    print(f"STEP: {description}")
     print(f"{'='*60}")
+    start = datetime.now()
+    result = subprocess.run([sys.executable, str(script_path)], cwd=script_path.parent)
+    elapsed = (datetime.now() - start).total_seconds()
+    status = "ok" if result.returncode == 0 else "failed"
+    print(f"[{status.upper()}] {description} - {elapsed:.1f}s")
+    step_timings.append({
+        "script": str(script_path.relative_to(project_root)),
+        "description": description,
+        "seconds": round(elapsed, 1),
+        "status": status,
+    })
+    if result.returncode:
+        raise RuntimeError(f"{script_path} failed")
+
+
+def record_run_metadata(status, total_seconds, step_timings, run_started_at):
+    metadata = {
+        "timestamp": run_started_at.isoformat(timespec="seconds"),
+        "python_version": platform.python_version(),
+        "dataset_file": REQUIRED_INPUT_FILES[0].name,
+        "random_seed": RANDOM_SEED,
+        "status": status,
+        "total_duration_seconds": round(total_seconds, 1),
+        "step_timings": step_timings,
+    }
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    out_path = logs_dir / f"run_metadata_{run_started_at.strftime('%Y%m%dT%H%M%S')}.json"
+    with open(out_path, "w") as f:
+        json.dump(metadata, f, indent=2)
+    print(f"\nSaved run metadata: {out_path}")
+
+
+if __name__ == "__main__":
+    run_started_at = datetime.now()
+    step_timings = []
+    status = "failed"
+    try:
+        validate_pipeline_inputs()
+        for name, desc in src_steps:
+            run_script(src_dir / name, desc, step_timings)
+        for name, desc in eda_scripts:
+            run_script(eda_dir / name, desc, step_timings)
+        for rel, desc in model_scripts:
+            run_script(model_dir / rel, desc, step_timings)
+        status = "complete"
+    finally:
+        total_seconds = (datetime.now() - run_started_at).total_seconds()
+        record_run_metadata(status, total_seconds, step_timings, run_started_at)
+        print(f"\n{'='*60}")
+        print(f"Pipeline {status} in {total_seconds/60:.1f} min ({len(step_timings)} steps ran)")
+        print(f"{'='*60}")

@@ -1,10 +1,10 @@
-import os
 import sys
 import json
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 from _data import load_hourly, time_split, evaluate, TRIAGE_LEVELS
@@ -57,10 +57,10 @@ from xgboost import XGBRegressor
 # src/preprocessing.py re-run after that, before this script can find its
 # target columns.
 
-plot_dir_root = os.path.join(project_root, "plots", "triage_occupancy", "xgboost")
-data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "triage_occupancy")
-os.makedirs(models_dir, exist_ok=True)
+plot_dir_root = project_root / "plots" / "triage_occupancy" / "xgboost"
+data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
+models_dir = project_root / "data" / "models" / "triage_occupancy"
+models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
 train_years = range(2014, 2023)
@@ -75,7 +75,7 @@ for level in TRIAGE_LEVELS:
     print(f"TRIAGE LEVEL: {level}")
     print(f"{'='*60}")
 
-    plot_dir = os.path.join(plot_dir_root, f"triage_{level}")
+    plot_dir = plot_dir_root / f"triage_{level}"
 
     model_df, feature_cols = load_hourly(data_path, level, predict_hours_ahead)
     X_train, y_train, X_val, y_val, X_test, y_test = time_split(
@@ -135,13 +135,13 @@ for level in TRIAGE_LEVELS:
     test_out["actual"] = y_test.values
     test_out["predicted"] = test_pred
     test_out["error"] = test_out["actual"] - test_out["predicted"]
-    out_path = os.path.join(models_dir, f"triage_occupancy_predictions_{max(test_years)}_xgboost_triage{level}.csv")
+    out_path = models_dir / f"triage_occupancy_predictions_{max(test_years)}_xgboost_triage{level}.csv"
     test_out.to_csv(out_path)
     print(f"Saved: {out_path}")
 
-    model_path = os.path.join(models_dir, f"triage_occupancy_xgboost_model_triage{level}.joblib")
+    model_path = models_dir / f"triage_occupancy_xgboost_model_triage{level}.joblib"
     joblib.dump(model, model_path)
-    meta_path = os.path.join(models_dir, f"triage_occupancy_xgboost_model_triage{level}_meta.json")
+    meta_path = models_dir / f"triage_occupancy_xgboost_model_triage{level}_meta.json"
     with open(meta_path, "w") as f:
         json.dump({"feature_cols": feature_cols, "predict_hours_ahead": predict_hours_ahead,
                    "triage_level": level, "test_years": list(test_years)}, f, indent=2)
@@ -177,7 +177,7 @@ for bar, v in zip(bars, test_df.loc[order, "R2"]):
 plt.tight_layout()
 save_plot(plot_dir_root, "test_r2_by_triage_level.png")
 
-out_path = os.path.join(models_dir, "triage_occupancy_xgboost_all_levels.csv")
+out_path = models_dir / "triage_occupancy_xgboost_all_levels.csv"
 results_df.to_csv(out_path, index=False)
 print(f"\nSaved: {out_path}")
 

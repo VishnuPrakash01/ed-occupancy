@@ -1,10 +1,11 @@
 import os
 import sys
 import json
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 from _data import load_hourly, time_split, evaluate
@@ -24,10 +25,10 @@ from sklearn.ensemble import RandomForestRegressor
 #
 # Time-based split: Train 2014-2022, Val 2023, Test 2024
 
-plot_dir = os.path.join(project_root, "plots", "occupancy", "randomforest")
-data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "occupancy")
-os.makedirs(models_dir, exist_ok=True)
+plot_dir = project_root / "plots" / "occupancy" / "randomforest"
+data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
+models_dir = project_root / "data" / "models" / "occupancy"
+models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
 train_years = range(2014, 2023)
@@ -131,15 +132,15 @@ test_out["predicted"] = test_pred
 test_out["error"] = test_out["actual"] - test_out["predicted"]
 test_out["run"] = run_label
 
-out_path = os.path.join(models_dir, f"occupancy_predictions_{max(test_years)}_randomforest_{run_label}.csv")
+out_path = models_dir / f"occupancy_predictions_{max(test_years)}_randomforest_{run_label}.csv"
 test_out.to_csv(out_path)
 print(f"\nSaved: {out_path}")
 
 # Persist the fitted model + its feature column order, so other scripts
 # can reload it without retraining.
-model_path = os.path.join(models_dir, "occupancy_randomforest_model.joblib")
+model_path = models_dir / "occupancy_randomforest_model.joblib"
 joblib.dump(model, model_path)
-meta_path = os.path.join(models_dir, "occupancy_randomforest_model_meta.json")
+meta_path = models_dir / "occupancy_randomforest_model_meta.json"
 with open(meta_path, "w") as f:
     json.dump({"feature_cols": feature_cols, "predict_hours_ahead": predict_hours_ahead,
                "ed_capacity": 57, "test_years": list(test_years)}, f, indent=2)

@@ -1,19 +1,17 @@
+from pathlib import Path
+
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import LabelEncoder
+
 from data import staff_df
 
-merged_with_triage_path = "../data/merged/merged_patient_fullstaff_dataset_with_triagecategory.csv"
-merged_with_triage_df = pd.read_csv(merged_with_triage_path, parse_dates=["DATE", "date"])
+merged_with_triage_path = Path("../data/merged/merged_patient_fullstaff_dataset_with_triagecategory.csv")
+merged_with_triage_df = pd.read_csv(merged_with_triage_path, parse_dates=["DATE", "date"], low_memory=False)
 
 # ---------------------------------------------------------------------------
-# CANONICAL TIME_BIN DEFINITION (agreed with Alison O'Connor)
-# Applied verbatim as supplied, so time_bin is derived identically wherever
-# this project needs it - replaces the earlier hand-derived expected_time_bin()
-# guess (which was based on reverse-engineering the raw file's own labels,
-# not an agreed definition). right=False -> bins are half-open [a, b), e.g.
-# [-1, 3) covers hour 0-2 -> LATE NIGHT, [3, 7) covers hour 3-6 -> EARLY
-# MORNING, and so on.
+# TIME_BIN VALIDATION
+# Check that time_bin labels are consistent with the actual hour value.
 # ---------------------------------------------------------------------------
 TIME_BIN_BINS = [-1, 3, 7, 12, 17, 21, 24]
 TIME_BIN_LABELS = ["Late Night", "Early Morning", "Morning", "Afternoon", "Evening", "Night"]
@@ -40,7 +38,8 @@ def derive_time_bin_from_hour(hour_series: pd.Series, uppercase: bool = True) ->
 # ---------------------------------------------------------------------------
 # preprocessing.py
 # Cleans and engineers features from the merged patient + staffing dataset
-# (the raw patient dataset, with TriageCategory).
+# (the raw patient dataset with TriageCategory, merged with staffing - see
+# the merged_with_triage_df load above).
 #
 # Steps (preprocess_merged_dataset):
 #   1. Drop irrelevant columns
@@ -106,16 +105,20 @@ def preprocess_merged_dataset(df, output_path):
     # Cross-check backfilled staffing values against the actual rota data
     # (staff_df, Jul 2024-Jan 2025) to confirm the merge is correct.
     #
-    # NOTE: this is NOT expected to show near-100% agreement, and doesn't in
-    # practice (~68%, verified against the real overlap window). The
-    # backfilled avg_concurrent for a given date is the day-of-week AVERAGE
-    # (a step function - every Monday gets the same value), while the real
-    # rota's avg_concurrent varies day-to-day even within the same weekday
-    # (e.g. one Monday can differ from the next). A lower match rate here is
-    # therefore expected and does not indicate a merge bug - what this check
-    # actually confirms is that the merge/rounding logic runs correctly and
-    # that backfilled values sit in the right ballpark, not that they
-    # reproduce each individual real day exactly.
+    # NOTE: This check is not expected to produce near-perfect agreement, and in
+    # practice it achieves around 66% agreement (verified using the period where
+    # real rota data overlaps with the backfilled data). This is expected because
+    # the backfilled `avg_concurrent` value for each date is based on the average
+    # for that day of the week, meaning every Monday, Tuesday, etc., receives the
+    # same estimated value. In contrast, the real rota naturally varies from one
+    # week to the next, so individual Mondays (for example) often have different
+    # staffing levels.
+    #
+    # As a result, a lower agreement rate does not indicate a problem with the
+    # merge or backfilling process. Instead, this validation confirms that the
+    # merge and rounding logic are working correctly and that the backfilled values
+    # are within a realistic range, rather than matching the staffing level of
+    # every individual day exactly.
     # -----------------------------------------------------------------
     overlap = staff_df.copy()
     overlap["date"] = pd.to_datetime(overlap["date"])
@@ -141,8 +144,8 @@ def preprocess_merged_dataset(df, output_path):
         print("\nStaffing merge validation: no overlap rows found — check date alignment.")
 
     # -----------------------------------------------------------------
-    # 3. TIME_BIN: derive canonically, flag disagreement with the raw file
-    # Alison's agreed bins (see derive_time_bin_from_hour above):
+    # 3. TIME_BIN:
+    #   derive_time_bin_from_hour above
     #   LATE NIGHT    : 00-02
     #   EARLY MORNING : 03-06
     #   MORNING       : 07-11
@@ -259,7 +262,7 @@ print("PREPROCESSING MERGED DATASET (baseline TTC/TTT — with TriageCategory)")
 print("=" * 60)
 processed_df_with_triagecategory, label_encoders_with_triagecategory = preprocess_merged_dataset(
     merged_with_triage_df,
-    "../data/processed/processed_merged_dataset_with_triagecategory.csv",
+    Path("../data/processed/processed_merged_dataset_with_triagecategory.csv"),
 )
 
 # ---------------------------------------------------------------------------
@@ -336,6 +339,6 @@ def preprocess_hourly_occupancy(hourly_path, output_path):
 
 
 processed_hourly_with_triagecategory_df, occupancy_with_triagecategory_label_encoders = preprocess_hourly_occupancy(
-    "../data/processed/hourly_occupancy_with_triagecategory.csv",
-    "../data/processed/processed_hourly_occupancy_with_triagecategory.csv",
+    Path("../data/processed/hourly_occupancy_with_triagecategory.csv"),
+    Path("../data/processed/processed_hourly_occupancy_with_triagecategory.csv"),
 )

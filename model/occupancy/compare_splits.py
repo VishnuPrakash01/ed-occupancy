@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 
@@ -36,11 +36,11 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 # rescues that collapse - i.e. whether the full model can "notice" the
 # occupancy level has changed and adapt, where the baseline could not.
 
-models_dir = os.path.join(project_root, "data", "models", "occupancy")
-covid19_dir = os.path.join(project_root, "data", "models", "covid19")
-post_covid19_dir = os.path.join(project_root, "data", "models", "post_covid19")
-baseline_dir = os.path.join(project_root, "data", "models", "baseline")
-plot_dir = os.path.join(project_root, "plots", "occupancy", "compare_splits")
+models_dir = project_root / "data" / "models" / "occupancy"
+covid19_dir = project_root / "data" / "models" / "covid19"
+post_covid19_dir = project_root / "data" / "models" / "post_covid19"
+baseline_dir = project_root / "data" / "models" / "baseline"
+plot_dir = project_root / "plots" / "occupancy" / "compare_splits"
 
 # Each entry's source folder mirrors where that script's own models_dir
 # points (data/models/<folder> per model/<folder>/), since this script
@@ -57,8 +57,8 @@ pred_files = {
 rows = []
 missing = []
 for (split_label, model_label), (src_dir, filename) in pred_files.items():
-    path = os.path.join(src_dir, filename)
-    if not os.path.exists(path):
+    path = src_dir / filename
+    if not path.exists():
         missing.append(path)
         continue
     df = pd.read_csv(path, index_col=0)
@@ -98,15 +98,15 @@ print("FULL MODEL (with lag/rolling) — Test-set comparison across all three sp
 print(f"{'='*70}")
 print(compare_df.to_string(index=False))
 
-out_path = os.path.join(models_dir, "occupancy_all_splits_comparison.csv")
+out_path = models_dir / "occupancy_all_splits_comparison.csv"
 compare_df.to_csv(out_path, index=False)
 print(f"\nSaved: {out_path}")
 
 # Head-to-head against the baseline (no-lag) 3-way comparison, if it exists,
 # so the "does lag/rolling rescue the COVID-19 collapse?" question can be
 # read straight off one table.
-baseline_compare_path = os.path.join(baseline_dir, "baseline_all_splits_comparison.csv")
-if os.path.exists(baseline_compare_path):
+baseline_compare_path = baseline_dir / "baseline_all_splits_comparison.csv"
+if baseline_compare_path.exists():
     baseline_compare_df = pd.read_csv(baseline_compare_path)
     merged = compare_df.merge(
         baseline_compare_df[["Split", "Model", "R2"]],
@@ -118,7 +118,7 @@ if os.path.exists(baseline_compare_path):
     print("FULL vs BASELINE — R2 gap by split (value of lag/rolling features)")
     print(f"{'='*70}")
     print(merged[["Split", "Model", "R2 (baseline, no lag)", "R2 (full, with lag)", "R2 gap (full - baseline)"]].to_string(index=False))
-    gap_out_path = os.path.join(models_dir, "full_vs_baseline_r2_gap.csv")
+    gap_out_path = models_dir / "full_vs_baseline_r2_gap.csv"
     merged.to_csv(gap_out_path, index=False)
     print(f"\nSaved: {gap_out_path}")
 else:

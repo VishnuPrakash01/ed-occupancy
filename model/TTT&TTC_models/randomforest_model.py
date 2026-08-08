@@ -1,9 +1,9 @@
-import os
 import sys
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 
@@ -24,8 +24,8 @@ from sklearn.ensemble import RandomForestRegressor
 # preprocessing.py) is picked up as a feature automatically -
 # feature_columns is every column except the excluded target/date ones.
 
-plot_dir = os.path.join(project_root, "plots/model/TTT&TTC_models", "randomforest")
-data_path = os.path.join(project_root, "data", "processed", "processed_merged_dataset_with_triagecategory.csv")
+plot_dir = project_root / "plots" / "model" / "TTT&TTC_models" / "randomforest"
+data_path = project_root / "data" / "processed" / "processed_merged_dataset_with_triagecategory.csv"
 
 processed_df = pd.read_csv(data_path, parse_dates=["DATE", "date"])
 

@@ -1,10 +1,10 @@
-import os
 import sys
 import json
+from pathlib import Path
 
-project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+project_root = Path(__file__).resolve().parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 from utils import save_plot
 from _data import load_hourly, time_split, evaluate
@@ -47,10 +47,10 @@ from sklearn.preprocessing import StandardScaler
 # Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as
 # occupancy/xgboost_model.py / occupancy/randomforest_model.py).
 
-plot_dir = os.path.join(project_root, "plots", "lasso")
-data_path = os.path.join(project_root, "data", "processed", "processed_hourly_occupancy_with_triagecategory.csv")
-models_dir = os.path.join(project_root, "data", "models", "lasso")
-os.makedirs(models_dir, exist_ok=True)
+plot_dir = project_root / "plots" / "lasso"
+data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
+models_dir = project_root / "data" / "models" / "lasso"
+models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
 train_years = range(2014, 2023)
@@ -199,23 +199,23 @@ test_out["actual"] = y_test.values
 test_out["predicted"] = test_pred
 test_out["error"] = test_out["actual"] - test_out["predicted"]
 
-out_path = os.path.join(models_dir, f"lasso_predictions_{max(test_years)}.csv")
+out_path = models_dir / f"lasso_predictions_{max(test_years)}.csv"
 test_out.to_csv(out_path)
 print(f"\nSaved: {out_path}")
 
 # Persist model + scaler + coefficients + meta
-model_path = os.path.join(models_dir, "lasso_model.joblib")
+model_path = models_dir / "lasso_model.joblib"
 joblib.dump(best_model, model_path)
-scaler_path = os.path.join(models_dir, "lasso_scaler.joblib")
+scaler_path = models_dir / "lasso_scaler.joblib"
 joblib.dump(scaler, scaler_path)
 
-alpha_sweep_path = os.path.join(models_dir, "lasso_alpha_sweep.csv")
+alpha_sweep_path = models_dir / "lasso_alpha_sweep.csv"
 alpha_df.to_csv(alpha_sweep_path, index=False)
 
-coefs_path = os.path.join(models_dir, "lasso_coefficients.csv")
+coefs_path = models_dir / "lasso_coefficients.csv"
 coefs.to_csv(coefs_path, index=False)
 
-meta_path = os.path.join(models_dir, "lasso_model_meta.json")
+meta_path = models_dir / "lasso_model_meta.json"
 with open(meta_path, "w") as f:
     json.dump({
         "feature_cols": feature_cols, "predict_hours_ahead": predict_hours_ahead,

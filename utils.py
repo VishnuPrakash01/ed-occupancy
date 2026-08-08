@@ -22,15 +22,19 @@ working unchanged - imported names become attributes of the importing
 module, so _data.py transparently forwards them.
 """
 
-import os
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 
 
 def save_plot(directory, filename, dpi=300):
-    """Save the current matplotlib figure to directory/filename and close it."""
-    os.makedirs(directory, exist_ok=True)
-    filepath = os.path.join(directory, filename)
+    """Save the current matplotlib figure to directory/filename and close it.
+    `directory` may be a str or a Path; it's normalised to Path here so
+    every caller gets consistent path handling regardless of which it
+    passes in."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    filepath = directory / filename
     plt.savefig(filepath, dpi=dpi, bbox_inches="tight")
     print(f"  Saved: {filepath}")
     plt.close()
