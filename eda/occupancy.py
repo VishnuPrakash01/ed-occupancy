@@ -168,9 +168,16 @@ if "admission_load_ratio" in df.columns:
 # 8. staffing vs occupancy
 subsection("Staffing vs Occupancy")
 sample = df.sample(min(10000, len(df)), random_state=42)
-plt.figure(figsize=(10, 6))
-sns.scatterplot(data=sample, x="avg_concurrent", y="patients_present", alpha=0.3)
-plt.title("avg_concurrent vs patients_present")
+staffing_corr = df["avg_concurrent"].corr(df["patients_present"])
+plt.figure(figsize=(11, 6))
+sns.scatterplot(data=sample, x="avg_concurrent", y="patients_present", alpha=0.35,
+                 color="#4a6fa5", edgecolor="none")
+plt.title("Staffing (avg_concurrent) vs Occupancy (patients_present)", fontsize=14, fontweight="bold")
+plt.xlabel("avg_concurrent (staff on duty)", fontsize=11)
+plt.ylabel("patients_present", fontsize=11)
+plt.grid(alpha=0.3)
+plt.annotate(f"Pearson r = {staffing_corr:.3f}", xy=(0.02, 0.97), xycoords="axes fraction",
+             fontsize=11, va="top", bbox=dict(boxstyle="round", fc="white", ec="gray", alpha=0.85))
 plt.tight_layout()
 save_plot(plot_dir, "08_staffing_vs_occupancy.png")
 
