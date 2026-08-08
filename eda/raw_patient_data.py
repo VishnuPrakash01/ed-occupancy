@@ -265,3 +265,25 @@ plt.xlabel("TriageCategory (1 = highest priority)")
 plt.title("Admission Rate by TriageCategory (2017-2024)")
 plt.tight_layout()
 save_plot(plot_dir, "15_admission_rate_by_triage_category.png")
+
+# 17. Admission Rate by ED Zone - which zones admit patients most often, a
+# case-mix/acuity signal distinct from raw volume (Zone A/PAEDS see the
+# most patients overall - section 10 - but that doesn't mean they admit
+# the highest share of them)
+subsection("Admission Rate by ED Zone")
+admit_by_zone = (df.groupby("EdLocationName_base")["Admitted"].mean() * 100).sort_values(ascending=False)
+overall_admit_rate = df["Admitted"].mean() * 100
+print(admit_by_zone.round(1))
+print(f"\nOverall admission rate: {overall_admit_rate:.1f}%")
+
+plt.figure(figsize=(12, 6))
+admit_by_zone.plot(kind="bar", color="indianred")
+plt.axhline(overall_admit_rate, color="black", linestyle="--", linewidth=1.5,
+            label=f"Overall avg {overall_admit_rate:.1f}%")
+plt.ylabel("% Admitted")
+plt.xlabel("")
+plt.title("Admission Rate by ED Zone (%)")
+plt.xticks(rotation=30, ha="right")
+plt.legend()
+plt.tight_layout()
+save_plot(plot_dir, "16_admission_rate_by_ed_zone.png")
