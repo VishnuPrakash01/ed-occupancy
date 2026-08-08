@@ -176,21 +176,13 @@ plt.xticks(rotation=45, ha="right")
 plt.tight_layout()
 save_plot(plot_dir, "08_staffing_vs_occupancy_binned.png")
 
-# 9. autocorrelation - justifies model lags (1, 2, 4, 8, 24, 168h)
+# 9. autocorrelation - justifies model lags (1, 2, 4, 8, 24, 168h). Plot
+# removed per user request; the underlying values are kept and printed
+# since they're the actual justification for the lag_hours choice used
+# throughout model/*/_data.py, not just illustrative.
 subsection("Autocorrelation of patients_present")
-max_lag = 200
 series = df["patients_present"]
-acf_vals = [series.autocorr(lag=k) for k in range(1, max_lag + 1)]
-
-plt.figure(figsize=(14, 5))
-plt.bar(range(1, max_lag + 1), acf_vals, width=1.0, color="steelblue")
 model_lags = [1, 2, 4, 8, 24, 168]
-for lag in model_lags:
-    plt.axvline(lag, color="red", linestyle="--", alpha=0.5)
-plt.title("Autocorrelation of patients_present (red = model lags)")
-plt.xlabel("Lag (hours)")
-plt.tight_layout()
-save_plot(plot_dir, "09_autocorrelation.png")
 
 print("Autocorrelation at model lags:")
 for lag in model_lags:
