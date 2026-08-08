@@ -46,21 +46,7 @@ subsection("Numeric Summary")
 numeric_cols = df.select_dtypes(include=np.number).columns
 print(df[numeric_cols].describe().T.round(2))
 
-# 2. time_bin mismatch
-subsection("time_bin_mismatch")
-n_mismatch = df["time_bin_mismatch"].sum()
-pct_mismatch = 100 * n_mismatch / len(df)
-print(f"Mismatched rows: {n_mismatch:,} ({pct_mismatch:.2f}%)")
-
-plt.figure(figsize=(7, 5))
-df["time_bin_mismatch"].value_counts().rename({0: "Consistent", 1: "Mismatch"}).plot(
-    kind="bar", color=["seagreen", "indianred"])
-plt.title(f"time_bin vs hour Consistency ({pct_mismatch:.2f}% mismatched)")
-plt.xticks(rotation=0)
-plt.tight_layout()
-save_plot(plot_dir, "01_time_bin_mismatch.png")
-
-# 3. staffing by day of week
+# 2. staffing by day of week
 subsection("Staffing by Day of Week")
 plt.figure(figsize=(10, 5))
 sns.boxplot(data=df, x="day_of_week", y="avg_concurrent", order=dow_order)
@@ -69,7 +55,7 @@ plt.xticks(rotation=30)
 plt.tight_layout()
 save_plot(plot_dir, "02_staffing_by_dow.png")
 
-# 4. daily arrivals over seasons
+# 3. daily arrivals over seasons
 subsection("Daily Arrivals by Season")
 plt.figure(figsize=(9, 5))
 sns.boxplot(data=df, x="season", y="daily_arrivals", order=season_order)
@@ -77,7 +63,7 @@ plt.title("daily_arrivals by Season")
 plt.tight_layout()
 save_plot(plot_dir, "03_daily_arrivals_by_season.png")
 
-# 5. TriageCategory breakdown (new vs archived old-dataset version)
+# 4. TriageCategory breakdown (new vs archived old-dataset version)
 if "TriageCategory" in df.columns:
     subsection("TriageCategory Breakdown")
     triage_counts = df["TriageCategory"].value_counts()
@@ -91,7 +77,7 @@ if "TriageCategory" in df.columns:
     plt.tight_layout()
     save_plot(plot_dir, "04_triagecategory_breakdown.png")
 
-# 6. correlation matrix
+# 5. correlation matrix
 subsection("Correlation Matrix")
 corr_cols = [c for c in numeric_cols if c not in ["Over75"]]
 corr_matrix = df[corr_cols].corr()
