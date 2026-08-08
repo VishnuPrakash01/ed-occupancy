@@ -165,27 +165,8 @@ if "admission_load_ratio" in df.columns:
     plt.tight_layout()
     save_plot(plot_dir, "07_admission_load_ratio_by_year.png")
 
-# 8. staffing vs occupancy - hexbin rather than a scatter: at 96k hourly
-# points a translucent scatter is mostly an overplotted blob (and doesn't
-# even need the 10k-row subsample hexbin's binning handles the full
-# series directly), while hexbin's density shading actually shows the
-# vertical striping from avg_concurrent's small number of distinct
-# backfilled values (Section 3.1.2) that the scatter version obscured.
+# 8. staffing vs occupancy
 subsection("Staffing vs Occupancy")
-staffing_corr = df["avg_concurrent"].corr(df["patients_present"])
-plt.figure(figsize=(11, 6))
-hb = plt.hexbin(df["avg_concurrent"], df["patients_present"], gridsize=40, cmap="Blues", mincnt=1)
-cbar = plt.colorbar(hb)
-cbar.set_label("Hours")
-plt.title("Staffing (avg_concurrent) vs Occupancy (patients_present)", fontsize=14, fontweight="bold")
-plt.xlabel("avg_concurrent (staff on duty)", fontsize=11)
-plt.ylabel("patients_present", fontsize=11)
-plt.annotate(f"Pearson r = {staffing_corr:.3f}", xy=(0.02, 0.97), xycoords="axes fraction",
-             fontsize=11, va="top", color="white",
-             bbox=dict(boxstyle="round", fc="black", ec="none", alpha=0.55))
-plt.tight_layout()
-save_plot(plot_dir, "08_staffing_vs_occupancy.png")
-
 df["staffing_decile"] = pd.qcut(df["avg_concurrent"], 10, duplicates="drop")
 binned = df.groupby("staffing_decile", observed=True)["patients_present"].mean()
 plt.figure(figsize=(11, 5))

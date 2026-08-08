@@ -7,10 +7,6 @@ train/val/test split + evaluation + lag/rolling-feature logic shared by
 every model/*/_data.py module, and a couple of small preprocessing/
 reporting utilities.
 
-This is the single canonical copy - every script reaches it the same way,
-regardless of folder depth: compute project_root from __file__, add it to
-sys.path if not already there, then `from utils import ...`.
-
 evaluate()/time_split()/add_lag_roll_features() used to be copy-pasted
 identically into every model/{baseline,occupancy,covid19,post_covid19,
 triage_occupancy}/_data.py (five near-byte-identical copies). Consolidated
