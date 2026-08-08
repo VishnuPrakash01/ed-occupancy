@@ -269,9 +269,24 @@ save_plot(plot_dir, "15_admission_rate_by_triage_category.png")
 # 17. Admission Rate by ED Zone - which zones admit patients most often, a
 # case-mix/acuity signal distinct from raw volume (Zone A/PAEDS see the
 # most patients overall - section 10 - but that doesn't mean they admit
-# the highest share of them)
+# the highest share of them). Restricted to zones with at least 1,000
+# patients (using the zone_counts already computed in section 10 above) -
+# EdLocationName_base has 27 distinct values, most with only a handful of
+# rows (e.g. REGISTRATION=3, DISCHARGE=3, GARDEN_CORRIDOR=4, WALKING=18),
+# so an unfiltered admission rate on those is just noise from a few
+# patients, not a real signal - the same reasoning already applied to
+# PresentingComplaint_base in section 9 (top-15 restriction).
 subsection("Admission Rate by ED Zone")
-admit_by_zone = (df.groupby("EdLocationName_base")["Admitted"].mean() * 100).sort_values(ascending=False)
+min_zone_patients = 1000
+low_sample_zones = zone_counts[zone_counts < min_zone_patients]
+print(f"Excluding {len(low_sample_zones)} zones with fewer than {min_zone_patients:,} patients "
+      f"(admission rate on these would be noise, not signal): {list(low_sample_zones.index)}")
+
+valid_zones = zone_counts[zone_counts >= min_zone_patients].index
+admit_by_zone = (
+    df[df["EdLocationName_base"].isin(valid_zones)]
+    .groupby("EdLocationName_base")["Admitted"].mean() * 100
+).sort_values(ascending=False)
 overall_admit_rate = df["Admitted"].mean() * 100
 print(admit_by_zone.round(1))
 print(f"\nOverall admission rate: {overall_admit_rate:.1f}%")
