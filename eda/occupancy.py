@@ -222,13 +222,20 @@ plt.legend()
 plt.tight_layout()
 save_plot(plot_dir, "10_rolling_mean_illustration.png")
 
-# 11. correlation matrix
+# 11. correlation matrix - sized to the number of columns rather than a
+# fixed figsize, since this dataset's ~34 numeric columns (vs ~20-25 for
+# the other EDA scripts' correlation matrices) made a fixed (15, 12) figure
+# too cramped for the 2-decimal annotations to stay readable.
 subsection("Correlation Matrix")
 corr_cols = [c for c in numeric_cols if c != "staffing_decile"]
 corr_matrix = df[corr_cols].corr()
-plt.figure(figsize=(15, 12))
-sns.heatmap(corr_matrix, annot=True, fmt=".2f", cmap="coolwarm", linewidths=0.5)
-plt.title("Correlation Matrix — Hourly Occupancy Dataset (with TriageCategory)")
+fig_side = max(15, 0.55 * len(corr_cols))
+plt.figure(figsize=(fig_side, fig_side * 0.85))
+sns.heatmap(corr_matrix, annot=True, fmt=".2f", cmap="coolwarm", linewidths=0.5,
+            annot_kws={"size": 7}, cbar_kws={"shrink": 0.8})
+plt.title("Correlation Matrix — Hourly Occupancy Dataset (with TriageCategory)", fontsize=14)
+plt.xticks(rotation=45, ha="right", fontsize=9)
+plt.yticks(fontsize=9)
 plt.tight_layout()
 save_plot(plot_dir, "11_correlation_matrix.png")
 
