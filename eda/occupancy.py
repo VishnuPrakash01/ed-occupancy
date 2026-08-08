@@ -222,10 +222,18 @@ save_plot(plot_dir, "11_correlation_matrix.png")
 print("\nCorrelation with patients_present:")
 print(corr_matrix["patients_present"].sort_values(ascending=False).round(3))
 
-# 12. summary stats table
+# 12. summary stats table - describe() returns every row (including
+# count) as float64, so count rendered as "96473.0" in the table image;
+# formatted separately here so count reads as a plain, comma-grouped
+# integer and every other stat keeps a consistent 2-decimal format.
 summary_cols = ["patients_present", "occupancy_rate_pct", "avg_concurrent"]
 summary_cols = [c for c in summary_cols if c in df.columns]
-summary_table = df[summary_cols].describe().round(2)
+summary_table = df[summary_cols].describe().round(2).astype(object)
+for stat in summary_table.index:
+    if stat == "count":
+        summary_table.loc[stat] = summary_table.loc[stat].apply(lambda x: f"{int(x):,}")
+    else:
+        summary_table.loc[stat] = summary_table.loc[stat].apply(lambda x: f"{x:,.2f}")
 save_table_as_image(summary_table, plot_dir, "12_summary_stats_table.png",
                      title="Hourly Occupancy Dataset (with TriageCategory) — Summary Statistics")
 
