@@ -83,7 +83,9 @@ if "TriageCategory" in df.columns:
     triage_counts = df["TriageCategory"].value_counts()
     print(triage_counts)
     plt.figure(figsize=(9, 5))
-    sns.barplot(x=triage_counts.index.astype(str), y=triage_counts.values, color="slateblue")
+    ax = sns.barplot(x=triage_counts.index.astype(str), y=triage_counts.values, color="slateblue")
+    for i, val in enumerate(triage_counts.values):
+        ax.text(i, val + triage_counts.max() * 0.01, f"{val:,}", ha="center", va="bottom", fontsize=10)
     plt.title("Patient Volume by TriageCategory (label-encoded; see console for raw counts)")
     plt.xlabel("TriageCategory (encoded)")
     plt.tight_layout()
