@@ -13,18 +13,12 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 
 # occupancy.py - hourly occupancy series, the primary modelling dataset
-# Reads the raw patient dataset (with TriageCategory).
 
 plot_dir = project_root / "plots" / "eda" / "occupancy"
 data_path = project_root / "data" / "processed" / "hourly_occupancy_with_triagecategory.csv"
 ed_capacity = 57
 
 df = pd.read_csv(data_path, parse_dates=["datetime"])
-# features.py leaves a trailing all-blank row (see preprocessing.py's
-# preprocess_hourly_occupancy(), which does the same drop) - without this,
-# that row shows up as a NaT index entry below, inflating the "duplicate
-# timestamps" diagnostic by one and adding a spurious all-NaN hour to every
-# groupby/resample in this script.
 df = df.dropna(subset=["datetime"])
 df = df.set_index("datetime")
 
@@ -52,11 +46,6 @@ known_extra_cols = {
     "hour_of_day", "day_of_week", "day_name", "month", "year", "is_weekend",
     "season", "week_of_year", "unique_staff_working", "staff_hours", "avg_concurrent",
 }
-# Covers all three triage-stratified column families added by the Phase 1
-# per-triage sweep-line extension (features.py section 3c): arrival counts,
-# departure counts, and concurrent census, not just arrivals as before -
-# otherwise every one of these legitimate columns falsely trips the
-# staleness warning below on every run.
 triage_prefixes = ("arrivals_triage_", "departures_triage_", "patients_present_triage_")
 triage_cols = {c for c in df.columns if c.startswith(triage_prefixes)}
 missing_expected = expected_cols - set(df.columns)
@@ -94,9 +83,15 @@ print(f"Hours > 100% capacity: {over_100:.1f}%")
 # 3. full time series + zoomed recent window
 subsection("Occupancy Time Series")
 daily_mean = df["patients_present"].resample("D").mean()
-plt.figure(figsize=(14, 5))
-plt.plot(daily_mean.index, daily_mean.values, linewidth=0.6)
-plt.title("Daily Mean Occupancy, 2014-2024")
+plt.figure(figsize=(15, 6))
+plt.plot(daily_mean.index, daily_mean.values, linewidth=0.7, color="#4a6fa5")
+plt.axhline(ed_capacity, color="#c0392b", linestyle="--", linewidth=1.3,
+            label=f"ED capacity ({ed_capacity} beds)")
+plt.title("Daily Mean Occupancy, 2014-2024", fontsize=14, fontweight="bold")
+plt.xlabel("Date", fontsize=11)
+plt.ylabel("Mean Patients Present", fontsize=11)
+plt.legend(loc="upper left", frameon=True)
+plt.grid(axis="y", alpha=0.3)
 plt.tight_layout()
 save_plot(plot_dir, "02_occupancy_full_series_daily_mean.png")
 
