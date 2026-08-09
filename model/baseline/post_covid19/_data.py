@@ -1,5 +1,5 @@
 """
-baseline/postcovid19/_data.py
+baseline/post_covid19/_data.py
 Shared feature engineering + time-based train/val/test split for the
 baseline occupancy models (XGBoost and Random Forest) - the no-lag/
 no-rolling-window counterpart to model/post_covid19/_data.py.

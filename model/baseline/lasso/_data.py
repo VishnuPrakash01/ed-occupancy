@@ -18,7 +18,7 @@ there, so no encoding happens here.
 
 Split: train_years = range(2014, 2023), val_years = [2023], test_years = [2024]
 (same PRIMARY split as model/occupancy/). Identical copies of this file
-also live in baseline/occupancy/, baseline/covid19/, and baseline/postcovid19/
+also live in baseline/occupancy/, baseline/covid19/, and baseline/post_covid19/
 (2026-08 folder-per-split reorganisation) - kept per-folder rather than
 imported across folders, matching the existing self-contained-copy
 convention already used by model/lasso/_data.py etc.

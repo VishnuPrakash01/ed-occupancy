@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.ensemble import RandomForestRegressor
 
-# baseline/postcovid19/randomforest_model.py
+# baseline/post_covid19/randomforest_model.py
 #
 # Same no-lag/no-rolling baseline architecture as baseline/occupancy/
 # randomforest_model.py (calendar, arrivals, TriageCategory arrival-mix,
@@ -32,7 +32,7 @@ from sklearn.ensemble import RandomForestRegressor
 #
 # Time-based split: Train 2014-2018, Val 2019, Test 2022-2024
 
-plot_dir = project_root / "plots" / "baseline" / "postcovid19" / "randomforest"
+plot_dir = project_root / "plots" / "baseline" / "post_covid19" / "randomforest"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
 models_dir = project_root / "data" / "models" / "baseline"
 models_dir.mkdir(parents=True, exist_ok=True)

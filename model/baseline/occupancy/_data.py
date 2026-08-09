@@ -21,7 +21,7 @@ load_hourly() itself doesn't fix a split - the calling script passes its
 own train/val/test years to time_split(). This copy is paired with the
 PRIMARY split (train 2014-2022 / val 2023 / test 2024), used by the
 xgboost_model.py/randomforest_model.py in this same folder. Identical
-copies of this file also live in baseline/covid19/, baseline/postcovid19/,
+copies of this file also live in baseline/covid19/, baseline/post_covid19/,
 and baseline/lasso/ (2026-08 folder-per-split reorganisation) - kept
 per-folder rather than imported across folders, matching the existing
 self-contained-copy convention already used by model/lasso/_data.py etc.

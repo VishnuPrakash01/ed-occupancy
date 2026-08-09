@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from xgboost import XGBRegressor
 
-# baseline/postcovid19/xgboost_model.py
+# baseline/post_covid19/xgboost_model.py
 #
 # Same no-lag/no-rolling baseline architecture as baseline/occupancy/
 # xgboost_model.py (calendar, arrivals, TriageCategory arrival-mix, staffing
@@ -32,7 +32,7 @@ from xgboost import XGBRegressor
 #
 # Time-based split: Train 2014-2018, Val 2019, Test 2022-2024
 
-plot_dir = project_root / "plots" / "baseline" / "postcovid19" / "xgboost"
+plot_dir = project_root / "plots" / "baseline" / "post_covid19" / "xgboost"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
 models_dir = project_root / "data" / "models" / "baseline"
 models_dir.mkdir(parents=True, exist_ok=True)
