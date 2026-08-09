@@ -7,8 +7,8 @@ main.py - Pipeline entry point.
 Project structure:
   src/    - data loading, preprocessing, features   (run from here)
   eda/    - exploratory data analysis plots, standalone scripts (run directly, or via this pipeline)
-  model/  - TTT&TTC_models/, baseline/, primary_models/{occupancy,covid19,post_covid19}/,
-            triage_occupancy/, lasso/, staffing_gap/
+  model/  - TTT&TTC_models/, baseline/, primary_models/{occupancy,covid19,post_covid19,lasso}/,
+            triage_occupancy/, staffing_gap/
             (each: xgboost_model.py + randomforest_model.py, standalone)
 
 This pipeline runs against the raw patient dataset (with TriageCategory).
@@ -29,8 +29,8 @@ Pipeline order:
   7. model/primary_models/occupancy/    PRIMARY: full model WITH lag/rolling features
                          (XGBoost + Random Forest, t+1h occupancy, train 2014-22/val
                          2023/test 2024)
-  8. model/lasso/        Sparse-model comparison (Alison, meeting): Lasso with alpha
-                         sweep, standardised features, same PRIMARY split as
+  8. model/primary_models/lasso/ Sparse-model comparison (Alison, meeting): Lasso with
+                         alpha sweep, standardised features, same PRIMARY split as
                          primary_models/occupancy/
   9. model/primary_models/covid19/      Same as primary_models/occupancy/, pre-pandemic
                          subset: train 2014-18/val 2019/test 2020
@@ -113,7 +113,7 @@ model_scripts = [
     ("baseline/compare_splits.py", "Baseline (no lag/rolling): 3-way split comparison (PRIMARY vs COVID-19 vs post-COVID)"),
     ("primary_models/occupancy/xgboost_model.py",      "PRIMARY: XGBoost t+1h occupancy, full feature set with lag/rolling (train 2014-22/val 2023/test 2024)"),
     ("primary_models/occupancy/randomforest_model.py", "PRIMARY: Random Forest t+1h occupancy, full feature set with lag/rolling (train 2014-22/val 2023/test 2024)"),
-    ("lasso/lasso_model.py",        "Sparse-model comparison (Alison, meeting): Lasso with alpha sweep, standardised features, same PRIMARY split - reconciles LR's sparse-model framing with XGBoost/RF work"),
+    ("primary_models/lasso/lasso_model.py",        "Sparse-model comparison (Alison, meeting): Lasso with alpha sweep, standardised features, same PRIMARY split - reconciles LR's sparse-model framing with XGBoost/RF work"),
     ("primary_models/occupancy/xgboost_model_train2017.py", "Train-window check: XGBoost t+1h occupancy trained 2017-22 vs 2014-22 (resolves 2017-vs-2014 meeting discrepancy)"),
     ("primary_models/occupancy/hyperparameter_sweep.py", "Hyperparameter sweep: XGBoost max_depth x n_estimators grid (16 combos), Test R2/MAE heatmaps + best model persisted"),
     ("primary_models/covid19/xgboost_model.py",      "COVID-19 subset: XGBoost t+1h occupancy (train 2014-18/val 2019/test 2020)"),

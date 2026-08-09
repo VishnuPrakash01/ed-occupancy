@@ -25,14 +25,14 @@ from sklearn.preprocessing import StandardScaler
 # Same no-lag ablation as baseline/xgboost_model.py and
 # baseline/randomforest_model.py: predicts ED occupancy from calendar,
 # arrivals, TriageCategory arrival-mix, and staffing features ONLY - no
-# lag_*/roll_* history of the target itself (that's model/lasso/lasso_model.py,
+# lag_*/roll_* history of the target itself (that's model/primary_models/lasso/lasso_model.py,
 # the full/with-lag Lasso). Same architecture and time split as those two
 # baseline models, so all three are directly comparable, and directly
-# comparable to model/lasso/lasso_model.py to isolate the value of
+# comparable to model/primary_models/lasso/lasso_model.py to isolate the value of
 # lag/rolling history specifically for the Lasso family.
 #
 # Lasso is scale-sensitive, so features are standardised (zero mean, unit
-# variance, fit on Train only) before fitting, same as model/lasso/lasso_model.py.
+# variance, fit on Train only) before fitting, same as model/primary_models/lasso/lasso_model.py.
 # alpha (L1 strength) is swept on a log grid and selected by Val R2.
 #
 # Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as baseline/

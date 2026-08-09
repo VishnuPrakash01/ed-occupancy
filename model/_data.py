@@ -15,7 +15,7 @@ Reads data/processed/processed_hourly_occupancy_with_triagecategory.csv
 there, so no encoding happens here.
 
 load_hourly() itself doesn't fix a split - each calling script (in
-model/primary_models/occupancy/, model/primary_models/covid19/, model/primary_models/post_covid19/, or model/lasso/)
+model/primary_models/occupancy/, model/primary_models/covid19/, model/primary_models/post_covid19/, or model/primary_models/lasso/)
 passes its own train/val/test years to time_split(). See the calling
 script's own header comment for which split it uses and why. Also used
 directly by model/primary_models/occupancy/xgboost_model_train2017.py and both

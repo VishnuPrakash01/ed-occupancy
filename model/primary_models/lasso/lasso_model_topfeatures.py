@@ -2,10 +2,10 @@ import sys
 import json
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
-model_dir = Path(__file__).resolve().parent.parent
+model_dir = Path(__file__).resolve().parent.parent.parent
 if str(model_dir) not in sys.path:
     sys.path.insert(0, str(model_dir))
 
@@ -19,7 +19,7 @@ import joblib
 from sklearn.linear_model import Lasso
 from sklearn.preprocessing import StandardScaler
 
-# lasso/lasso_model_topfeatures.py
+# primary_models/lasso/lasso_model_topfeatures.py
 #
 # Follow-up requested by Alison O'Connor (meeting, 2 Aug 2026): re-run Lasso
 # restricted to the features XGBoost identifies as most valuable. The
@@ -40,7 +40,7 @@ from sklearn.preprocessing import StandardScaler
 #     importance exceeds IMPORTANCE_THRESHOLD.
 #
 # Same PRIMARY split, same standardisation + alpha-sweep procedure as
-# lasso/lasso_model.py, so the only thing that changes between the two
+# primary_models/lasso/lasso_model.py, so the only thing that changes between the two
 # scripts is the feature set - this isolates the effect of dropping
 # low-importance features, judged on the same terms across the whole
 # feature set.
@@ -49,7 +49,7 @@ from sklearn.preprocessing import StandardScaler
 
 IMPORTANCE_THRESHOLD = 0.01  # mean Rashomon importance; see selection rule above
 
-plot_dir = project_root / "plots" / "lasso" / "topfeatures"
+plot_dir = project_root / "plots" / "primary_models" / "lasso" / "topfeatures"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
 models_dir = project_root / "data" / "models" / "lasso"
 importance_path = project_root / "data" / "models" / "occupancy" / "occupancy_rashomon_importance_matrix.csv"

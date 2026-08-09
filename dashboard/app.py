@@ -94,7 +94,7 @@ MODEL_CATEGORIES = {
         ],
     },
     "Lasso Sparse-Model Comparison": {
-        "folder": "lasso",
+        "folder": "primary_models/lasso",
         "scripts": [
             ("lasso_model.py", "Lasso, alpha sweep, standardised features, PRIMARY split (~2 min)"),
         ],

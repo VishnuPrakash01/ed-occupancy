@@ -2,10 +2,10 @@ import sys
 import json
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
-model_dir = Path(__file__).resolve().parent.parent
+model_dir = Path(__file__).resolve().parent.parent.parent
 if str(model_dir) not in sys.path:
     sys.path.insert(0, str(model_dir))
 
@@ -20,7 +20,7 @@ import joblib
 from sklearn.linear_model import Lasso
 from sklearn.preprocessing import StandardScaler
 
-# lasso/lasso_model.py
+# primary_models/lasso/lasso_model.py
 #
 # Sparse-model comparison point requested by Alison O'Connor (meeting) to
 # reconcile the Literature Review chapter (which argues for sparse
@@ -50,7 +50,7 @@ from sklearn.preprocessing import StandardScaler
 # Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as
 # primary_models/occupancy/xgboost_model.py / primary_models/occupancy/randomforest_model.py).
 
-plot_dir = project_root / "plots" / "lasso"
+plot_dir = project_root / "plots" / "primary_models" / "lasso"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
 models_dir = project_root / "data" / "models" / "lasso"
 models_dir.mkdir(parents=True, exist_ok=True)
