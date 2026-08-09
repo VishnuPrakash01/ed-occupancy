@@ -25,7 +25,7 @@ from sklearn.ensemble import RandomForestRegressor
 # the post-COVID split instead of the PRIMARY split: trained on pre-pandemic
 # data only (2014-2018), validated on 2019, tested on the post-pandemic
 # recovery years (2022-2024), with 2020-2021 deliberately excluded - same
-# split as model/post_covid19/.
+# split as model/primary_models/post_covid19/.
 #
 # Purpose: check whether the "context only, no recent-occupancy history"
 # ceiling seen on the PRIMARY split (baseline/occupancy/randomforest_model.py,

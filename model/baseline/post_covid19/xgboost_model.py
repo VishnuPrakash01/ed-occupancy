@@ -25,7 +25,7 @@ from xgboost import XGBRegressor
 # post-COVID split instead of the PRIMARY split: trained on pre-pandemic
 # data only (2014-2018), validated on 2019, tested on the post-pandemic
 # recovery years (2022-2024), with 2020-2021 deliberately excluded - same
-# split as model/post_covid19/. Mirrors occupancy/xgboost_model_train2017.py's
+# split as model/primary_models/post_covid19/. Mirrors primary_models/occupancy/xgboost_model_train2017.py's
 # pattern of reusing an existing _data.py with a different split.
 #
 # Purpose: check whether the "context only, no recent-occupancy history"

@@ -266,8 +266,9 @@ processed_df_with_triagecategory, label_encoders_with_triagecategory = preproces
 )
 
 # ---------------------------------------------------------------------------
-# 10. PREPROCESS HOURLY OCCUPANCY DATA (model/occupancy/, model/covid19/,
-#     model/post_covid19/, model/triage_occupancy/). features.py writes
+# 10. PREPROCESS HOURLY OCCUPANCY DATA (model/primary_models/occupancy/,
+#     model/primary_models/covid19/, model/primary_models/post_covid19/,
+#     model/triage_occupancy/). features.py writes
 #     hourly_occupancy_with_triagecategory.csv directly, with no cleaning
 #     pass - this mirrors the same drop/dedup/encode treatment used above
 #     for the patient-level merge.

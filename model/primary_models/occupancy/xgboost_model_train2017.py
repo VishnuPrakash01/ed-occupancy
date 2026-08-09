@@ -2,10 +2,10 @@ import sys
 import json
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
-model_dir = Path(__file__).resolve().parent.parent
+model_dir = Path(__file__).resolve().parent.parent.parent
 if str(model_dir) not in sys.path:
     sys.path.insert(0, str(model_dir))
 
@@ -19,7 +19,7 @@ import seaborn as sns
 import joblib
 from xgboost import XGBRegressor
 
-# occupancy/xgboost_model_train2017.py
+# primary_models/occupancy/xgboost_model_train2017.py
 #
 # Same architecture, features, and split length as xgboost_model.py (the
 # 2014-start PRIMARY model), except the training window starts in 2017
@@ -35,7 +35,7 @@ from xgboost import XGBRegressor
 # Time-based split: Train 2017-2022, Val 2023, Test 2024 (same val/test
 # years as xgboost_model.py; only the training start year changes).
 
-plot_dir = project_root / "plots" / "occupancy" / "xgboost_train2017"
+plot_dir = project_root / "plots" / "primary_models" / "occupancy" / "xgboost_train2017"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
 models_dir = project_root / "data" / "models" / "occupancy"
 models_dir.mkdir(parents=True, exist_ok=True)
@@ -95,7 +95,7 @@ if baseline_pred_path.exists():
     compare_df.to_csv(comparison_path, index=False)
     print(f"\nSaved: {comparison_path}")
 else:
-    print(f"\n[Note] {baseline_pred_path} not found yet - run occupancy/xgboost_model.py "
+    print(f"\n[Note] {baseline_pred_path} not found yet - run primary_models/occupancy/xgboost_model.py "
           f"first (or via main.py) to get the 2014-start comparison numbers.")
 
 # Actual vs Predicted - test set (first 30 days)

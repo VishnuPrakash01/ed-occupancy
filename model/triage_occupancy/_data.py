@@ -6,7 +6,7 @@ allocation roadmap (see conversation/meeting notes; also flagged as an
 open item in MDs/Project_Memory.md section 6, reconciling the Literature
 Review's staffing-allocation framing with the actual pipeline).
 
-Unlike occupancy/_data.py (which predicts total patients_present), this
+Unlike primary_models/occupancy/_data.py (which predicts total patients_present), this
 predicts ONE TriageCategory level's own concurrent census
 (patients_present_triage_<level>) `predict_hours_ahead` hours ahead, so a
 future staffing-allocation layer can apply acuity-specific ratios instead
@@ -46,7 +46,7 @@ roll_windows = [4, 24]
 triage_arrival_cols = [f"arrivals_triage_{lvl}" for lvl in TRIAGE_LEVELS]
 
 # Context features: same calendar/arrivals/staffing signals as
-# occupancy/_data.py, minus the aggregate patients_present's own
+# primary_models/occupancy/_data.py, minus the aggregate patients_present's own
 # lag/rolling (those get rebuilt per-level below, on the level's own
 # census instead of the pooled total).
 context_cols = [

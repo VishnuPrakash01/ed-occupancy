@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
@@ -11,19 +11,19 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-# occupancy/compare_splits.py
+# primary_models/occupancy/compare_splits.py
 #
 # Three-way comparison of the FULL occupancy model (with lag/rolling
-# features - see occupancy/_data.py) across the three time splits used
+# features - see model/_data.py (shared)) across the three time splits used
 # elsewhere in this project:
 #
-#   PRIMARY     train 2014-2022 / val 2023 / test 2024   (model/occupancy/)
-#   COVID-19    train 2014-2018 / val 2019 / test 2020    (model/covid19/)
-#   post-COVID  train 2014-2018 / val 2019 / test 2022-2024 (model/post_covid19/)
+#   PRIMARY     train 2014-2022 / val 2023 / test 2024   (model/primary_models/occupancy/)
+#   COVID-19    train 2014-2018 / val 2019 / test 2020    (model/primary_models/covid19/)
+#   post-COVID  train 2014-2018 / val 2019 / test 2022-2024 (model/primary_models/post_covid19/)
 #
-# Run occupancy/xgboost_model.py, occupancy/randomforest_model.py,
-# covid19/xgboost_model.py, covid19/randomforest_model.py,
-# post_covid19/xgboost_model.py, and post_covid19/randomforest_model.py
+# Run primary_models/occupancy/xgboost_model.py, primary_models/occupancy/randomforest_model.py,
+# primary_models/covid19/xgboost_model.py, primary_models/covid19/randomforest_model.py,
+# primary_models/post_covid19/xgboost_model.py, and primary_models/post_covid19/randomforest_model.py
 # FIRST - this script only reads their saved prediction CSVs from
 # data/models/ and recomputes MAE/RMSE/R2 from the actual/predicted
 # columns, it does not retrain anything itself.
@@ -40,7 +40,7 @@ models_dir = project_root / "data" / "models" / "occupancy"
 covid19_dir = project_root / "data" / "models" / "covid19"
 post_covid19_dir = project_root / "data" / "models" / "post_covid19"
 baseline_dir = project_root / "data" / "models" / "baseline"
-plot_dir = project_root / "plots" / "occupancy" / "compare_splits"
+plot_dir = project_root / "plots" / "primary_models" / "occupancy" / "compare_splits"
 
 # Each entry's source folder mirrors where that script's own models_dir
 # points (data/models/<folder> per model/<folder>/), since this script
@@ -78,13 +78,13 @@ if missing:
     print("WARNING: some prediction files were not found (run the corresponding training script first):")
     for m in missing:
         print(f"  - {m}")
-    print("  (If you ran occupancy/xgboost_model.py or randomforest_model.py with "
+    print("  (If you ran primary_models/occupancy/xgboost_model.py or randomforest_model.py with "
           "EXCLUDE_MISMATCHES=True, the filename will end in _no_mismatches instead "
           "of _all_data - rename it or re-run without that env var set.)")
 
 if not rows:
     print("\nNo prediction files found yet - nothing to compare. Run the six "
-          "full-model training scripts (occupancy/, covid19/, post_covid19/) first "
+          "full-model training scripts (primary_models/occupancy/, primary_models/covid19/, primary_models/post_covid19/) first "
           "(or via main.py).")
     sys.exit(0)
 

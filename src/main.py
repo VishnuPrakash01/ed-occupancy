@@ -7,7 +7,7 @@ main.py - Pipeline entry point.
 Project structure:
   src/    - data loading, preprocessing, features   (run from here)
   eda/    - exploratory data analysis plots, standalone scripts (run directly, or via this pipeline)
-  model/  - TTT&TTC_models/, baseline/, occupancy/, covid19/, post_covid19/,
+  model/  - TTT&TTC_models/, baseline/, primary_models/{occupancy,covid19,post_covid19}/,
             triage_occupancy/, lasso/, staffing_gap/
             (each: xgboost_model.py + randomforest_model.py, standalone)
 
@@ -24,15 +24,18 @@ Pipeline order:
                          XGBoost + Random Forest: TTC/TTT + log-transformed (secondary targets)
   6. model/baseline/     Occupancy model WITHOUT lag/rolling features (XGBoost + Random
                          Forest, t+1h occupancy, train 2014-22/val 2023/test 2024) - the
-                         no-history floor case, for comparison against model/occupancy/
-  7. model/occupancy/    PRIMARY: full model WITH lag/rolling features (XGBoost + Random
-                         Forest, t+1h occupancy, train 2014-22/val 2023/test 2024)
+                         no-history floor case, for comparison against
+                         model/primary_models/occupancy/
+  7. model/primary_models/occupancy/    PRIMARY: full model WITH lag/rolling features
+                         (XGBoost + Random Forest, t+1h occupancy, train 2014-22/val
+                         2023/test 2024)
   8. model/lasso/        Sparse-model comparison (Alison, meeting): Lasso with alpha
-                         sweep, standardised features, same PRIMARY split as occupancy/
-  9. model/covid19/      Same as occupancy/, pre-pandemic subset:
-                         train 2014-18/val 2019/test 2020
-  10. model/post_covid19/ Same architecture, pre-pandemic train/val (2014-18/2019),
-                         post-pandemic recovery test (2022-2024)
+                         sweep, standardised features, same PRIMARY split as
+                         primary_models/occupancy/
+  9. model/primary_models/covid19/      Same as primary_models/occupancy/, pre-pandemic
+                         subset: train 2014-18/val 2019/test 2020
+  10. model/primary_models/post_covid19/ Same architecture, pre-pandemic train/val
+                         (2014-18/2019), post-pandemic recovery test (2022-2024)
   11. model/triage_occupancy/ Phase 1 of the triage-based staff allocation roadmap:
                          predicts each TriageCategory level's OWN concurrent census
                          (patients_present_triage_<level>) instead of the blended
@@ -108,17 +111,17 @@ model_scripts = [
     ("baseline/post_covid19/xgboost_model.py",      "Baseline XGBoost (no lag/rolling), post-COVID split (train 2014-18/val 2019/test 2022-2024)"),
     ("baseline/post_covid19/randomforest_model.py", "Baseline Random Forest (no lag/rolling), post-COVID split (train 2014-18/val 2019/test 2022-2024)"),
     ("baseline/compare_splits.py", "Baseline (no lag/rolling): 3-way split comparison (PRIMARY vs COVID-19 vs post-COVID)"),
-    ("occupancy/xgboost_model.py",      "PRIMARY: XGBoost t+1h occupancy, full feature set with lag/rolling (train 2014-22/val 2023/test 2024)"),
-    ("occupancy/randomforest_model.py", "PRIMARY: Random Forest t+1h occupancy, full feature set with lag/rolling (train 2014-22/val 2023/test 2024)"),
+    ("primary_models/occupancy/xgboost_model.py",      "PRIMARY: XGBoost t+1h occupancy, full feature set with lag/rolling (train 2014-22/val 2023/test 2024)"),
+    ("primary_models/occupancy/randomforest_model.py", "PRIMARY: Random Forest t+1h occupancy, full feature set with lag/rolling (train 2014-22/val 2023/test 2024)"),
     ("lasso/lasso_model.py",        "Sparse-model comparison (Alison, meeting): Lasso with alpha sweep, standardised features, same PRIMARY split - reconciles LR's sparse-model framing with XGBoost/RF work"),
-    ("occupancy/xgboost_model_train2017.py", "Train-window check: XGBoost t+1h occupancy trained 2017-22 vs 2014-22 (resolves 2017-vs-2014 meeting discrepancy)"),
-    ("occupancy/hyperparameter_sweep.py", "Hyperparameter sweep: XGBoost max_depth x n_estimators grid (16 combos), Test R2/MAE heatmaps + best model persisted"),
-    ("covid19/xgboost_model.py",      "COVID-19 subset: XGBoost t+1h occupancy (train 2014-18/val 2019/test 2020)"),
-    ("covid19/randomforest_model.py", "COVID-19 subset: Random Forest t+1h occupancy (train 2014-18/val 2019/test 2020)"),
-    ("covid19/hyperparameter_sweep.py", "Hyperparameter sweep: XGBoost max_depth x n_estimators grid (16 combos), COVID-19 split"),
-    ("post_covid19/xgboost_model.py",      "Post-COVID recovery: XGBoost t+1h occupancy (train 2014-18/val 2019/test 2022-2024)"),
-    ("post_covid19/randomforest_model.py", "Post-COVID recovery: Random Forest t+1h occupancy (train 2014-18/val 2019/test 2022-2024)"),
-    ("occupancy/compare_splits.py", "Full model (with lag/rolling): 3-way split comparison (PRIMARY vs COVID-19 vs post-COVID), incl. gap vs baseline"),
+    ("primary_models/occupancy/xgboost_model_train2017.py", "Train-window check: XGBoost t+1h occupancy trained 2017-22 vs 2014-22 (resolves 2017-vs-2014 meeting discrepancy)"),
+    ("primary_models/occupancy/hyperparameter_sweep.py", "Hyperparameter sweep: XGBoost max_depth x n_estimators grid (16 combos), Test R2/MAE heatmaps + best model persisted"),
+    ("primary_models/covid19/xgboost_model.py",      "COVID-19 subset: XGBoost t+1h occupancy (train 2014-18/val 2019/test 2020)"),
+    ("primary_models/covid19/randomforest_model.py", "COVID-19 subset: Random Forest t+1h occupancy (train 2014-18/val 2019/test 2020)"),
+    ("primary_models/covid19/hyperparameter_sweep.py", "Hyperparameter sweep: XGBoost max_depth x n_estimators grid (16 combos), COVID-19 split"),
+    ("primary_models/post_covid19/xgboost_model.py",      "Post-COVID recovery: XGBoost t+1h occupancy (train 2014-18/val 2019/test 2022-2024)"),
+    ("primary_models/post_covid19/randomforest_model.py", "Post-COVID recovery: Random Forest t+1h occupancy (train 2014-18/val 2019/test 2022-2024)"),
+    ("primary_models/occupancy/compare_splits.py", "Full model (with lag/rolling): 3-way split comparison (PRIMARY vs COVID-19 vs post-COVID), incl. gap vs baseline"),
     ("triage_occupancy/xgboost_model.py", "Phase 1 staff-allocation roadmap: XGBoost per-triage-level concurrent census (t+1h), all 6 levels, PRIMARY split"),
     ("staffing_gap/staffing_gap.py", "Phase 2 staff-allocation roadmap: required post-triage nursing reviews (EMEWS Guideline No. 18) vs actual staffing, PRIMARY test year 2024"),
 ]

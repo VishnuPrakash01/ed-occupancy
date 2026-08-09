@@ -24,14 +24,14 @@ from sklearn.ensemble import RandomForestRegressor
 # staffing only - no lag_*/roll_* history of the target), but evaluated on
 # the COVID-19 split instead of the PRIMARY split: trained on pre-pandemic
 # data only (2014-2018), validated on 2019, tested on the pandemic-onset
-# year 2020 - same split as model/covid19/.
+# year 2020 - same split as model/primary_models/covid19/.
 #
 # Purpose: check whether the "context only, no recent-occupancy history"
 # ceiling seen on the PRIMARY split (baseline/occupancy/randomforest_model.py,
 # Test R2 ~0.49, but with a large Train/Val R2 gap suggesting overfitting)
 # holds up, degrades, or (perhaps) even helps once the model is tested
 # against the COVID-19 demand shock itself, where lag/rolling features on
-# the full model (model/covid19/) would be feeding in occupancy patterns
+# the full model (model/primary_models/covid19/) would be feeding in occupancy patterns
 # that no longer apply post-onset.
 #
 # Time-based split: Train 2014-2018, Val 2019, Test 2020

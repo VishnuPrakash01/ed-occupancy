@@ -19,14 +19,6 @@ load_hourly() itself doesn't fix a split - each calling script (in
 baseline/occupancy/, baseline/covid19/, baseline/post_covid19/, or
 baseline/lasso/) passes its own train/val/test years to time_split(). See
 the calling script's own header comment for which split it uses and why.
-
-2026-08 consolidation: this used to be four near-identical per-folder
-copies (baseline/{occupancy,covid19,post_covid19,lasso}/_data.py), kept
-separate under a self-contained-copy convention. Since the four copies
-were byte-identical except for their docstrings, they were consolidated
-into this single shared file - each importing script now adds
-model/baseline/ to sys.path before `from _data import ...` (see the
-calling script's import block).
 """
 
 import sys

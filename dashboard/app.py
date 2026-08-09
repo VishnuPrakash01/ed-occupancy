@@ -84,7 +84,7 @@ MODEL_CATEGORIES = {
         ],
     },
     "PRIMARY Occupancy (full feature set, lag/rolling)": {
-        "folder": "occupancy",
+        "folder": "primary_models/occupancy",
         "scripts": [
             ("xgboost_model.py", "XGBoost, t+1h occupancy, full feature set (train 2014-22 / val 2023 / test 2024)"),
             ("randomforest_model.py", "Random Forest, t+1h occupancy, full feature set (train 2014-22 / val 2023 / test 2024)"),
@@ -100,7 +100,7 @@ MODEL_CATEGORIES = {
         ],
     },
     "COVID-19 Subset": {
-        "folder": "covid19",
+        "folder": "primary_models/covid19",
         "scripts": [
             ("xgboost_model.py", "XGBoost, t+1h occupancy (train 2014-18 / val 2019 / test 2020)"),
             ("randomforest_model.py", "Random Forest, t+1h occupancy (train 2014-18 / val 2019 / test 2020)"),
@@ -108,7 +108,7 @@ MODEL_CATEGORIES = {
         ],
     },
     "Post-COVID Recovery": {
-        "folder": "post_covid19",
+        "folder": "primary_models/post_covid19",
         "scripts": [
             ("xgboost_model.py", "XGBoost, t+1h occupancy (train 2014-18 / val 2019 / test 2022-2024)"),
             ("randomforest_model.py", "Random Forest, t+1h occupancy (train 2014-18 / val 2019 / test 2022-2024)"),

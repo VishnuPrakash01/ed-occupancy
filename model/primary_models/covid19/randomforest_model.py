@@ -1,10 +1,10 @@
 import sys
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
-model_dir = Path(__file__).resolve().parent.parent
+model_dir = Path(__file__).resolve().parent.parent.parent
 if str(model_dir) not in sys.path:
     sys.path.insert(0, str(model_dir))
 
@@ -15,41 +15,36 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-from xgboost import XGBRegressor
+from sklearn.ensemble import RandomForestRegressor
 
-# post_covid19/xgboost_model.py - post-COVID recovery occupancy model.
-# Same architecture as occupancy/xgboost_model.py: trained on pre-pandemic
-# data only (train 2014-2018, val 2019), then tested on the post-pandemic
-# recovery years (2022-2024), with 2020-2021 deliberately excluded.
+# primary_models/covid19/randomforest_model.py - COVID-19 subset occupancy model,
+# Random Forest counterpart to xgboost_model.py in this folder.
 #
-# Time-based split: Train 2014-2018, Val 2019, Test 2022-2024
+# Time-based split: Train 2014-2018, Val 2019, Test 2020
 
-plot_dir = project_root / "plots" / "post_covid19" / "xgboost"
+plot_dir = project_root / "plots" / "primary_models" / "covid19" / "randomforest"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
-models_dir = project_root / "data" / "models" / "post_covid19"
+models_dir = project_root / "data" / "models" / "covid19"
 models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
 train_years = range(2014, 2019)
 val_years = [2019]
-test_years = [2022, 2023, 2024]
+test_years = [2020]
 
 model_df, feature_cols = load_hourly(data_path, predict_hours_ahead)
 X_train, y_train, X_val, y_val, X_test, y_test = time_split(model_df, feature_cols, train_years, val_years, test_years)
 
-print(f"\nTraining XGBoost model (predicting t+{predict_hours_ahead}h occupancy, post-COVID recovery test)...")
-model = XGBRegressor(
-    n_estimators=500,
-    max_depth=5,
-    learning_rate=0.05,
-    subsample=0.8,
-    colsample_bytree=0.8,
-    early_stopping_rounds=20,
-    eval_metric="mae",
+print(f"\nTraining Random Forest model (predicting t+{predict_hours_ahead}h occupancy, COVID-19 subset)...")
+model = RandomForestRegressor(
+    n_estimators=300,
+    max_depth=12,
+    min_samples_split=5,
+    min_samples_leaf=2,
     random_state=42,
     n_jobs=-1,
 )
-model.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=50)
+model.fit(X_train, y_train)
 
 results = []
 for name, X, y in [("Train", X_train, y_train), ("Val", X_val, y_val), ("Test", X_test, y_test)]:
@@ -62,7 +57,7 @@ print("MODEL COMPARISON")
 print(f"{'='*50}")
 print(results_df.to_string(index=False))
 
-# Actual vs Predicted - test set (first 30 days of the test period, 2022)
+# Actual vs Predicted - test set (first 30 days of 2020)
 test_pred = np.clip(model.predict(X_test), 0, None)
 test_actual = y_test.values
 n_plot = min(30 * 24, len(test_actual))
@@ -70,24 +65,23 @@ n_plot = min(30 * 24, len(test_actual))
 plt.figure(figsize=(16, 5))
 plt.plot(test_actual[:n_plot], label="Actual", alpha=0.8, linewidth=1)
 plt.plot(test_pred[:n_plot], label=f"Predicted (t+{predict_hours_ahead}h)", alpha=0.8, linewidth=1, linestyle="--")
-plt.title(f"ED Occupancy: Actual vs Predicted (first 30 days of test set, {min(test_years)} - post-COVID recovery)")
+plt.title(f"ED Occupancy: Actual vs Predicted (first 30 days of test set, {max(test_years)} - COVID-19 onset)")
 plt.xlabel("Hours")
 plt.ylabel("Patients Present")
 plt.legend()
 plt.tight_layout()
 save_plot(plot_dir, "actual_vs_predicted_30d.png")
 
-# Full test period, to show how the pre-pandemic-trained model behaves
-# once demand has (partly) normalised again
+# Full test year, to show where the model diverges once COVID hits
 plt.figure(figsize=(16, 5))
 plt.plot(test_actual, label="Actual", alpha=0.8, linewidth=0.6)
 plt.plot(test_pred, label=f"Predicted (t+{predict_hours_ahead}h)", alpha=0.8, linewidth=0.6, linestyle="--")
-plt.title(f"ED Occupancy: Actual vs Predicted, Full Test Period {min(test_years)}-{max(test_years)}")
+plt.title(f"ED Occupancy: Actual vs Predicted, Full Test Year {max(test_years)}")
 plt.xlabel("Hours")
 plt.ylabel("Patients Present")
 plt.legend()
 plt.tight_layout()
-save_plot(plot_dir, "actual_vs_predicted_full_period.png")
+save_plot(plot_dir, "actual_vs_predicted_full_year.png")
 
 # Scatter
 plt.figure(figsize=(7, 7))
@@ -96,7 +90,7 @@ lims = [min(test_actual.min(), test_pred.min()), max(test_actual.max(), test_pre
 plt.plot(lims, lims, "r--", label="Perfect prediction")
 plt.xlabel("Actual patients present")
 plt.ylabel("Predicted patients present")
-plt.title(f"Actual vs Predicted Occupancy (Test Set {min(test_years)}-{max(test_years)})")
+plt.title(f"Actual vs Predicted Occupancy (Test Set {max(test_years)})")
 plt.legend()
 plt.tight_layout()
 save_plot(plot_dir, "scatter_actual_vs_predicted.png")
@@ -109,7 +103,7 @@ importance = pd.DataFrame({
 
 plt.figure(figsize=(10, 7))
 sns.barplot(data=importance, x="Importance", y="Feature")
-plt.title(f"XGBoost Feature Importance — t+{predict_hours_ahead}h Occupancy Prediction (post-COVID recovery)")
+plt.title(f"Random Forest Feature Importance — t+{predict_hours_ahead}h Occupancy Prediction (COVID-19 subset)")
 plt.tight_layout()
 save_plot(plot_dir, "feature_importance.png")
 
@@ -122,7 +116,7 @@ test_out["actual"] = y_test.values
 test_out["predicted"] = test_pred
 test_out["error"] = test_out["actual"] - test_out["predicted"]
 
-out_path = models_dir / f"post_covid19_predictions_{min(test_years)}_{max(test_years)}_xgboost.csv"
+out_path = models_dir / f"covid19_predictions_{max(test_years)}_randomforest.csv"
 test_out.to_csv(out_path)
 print(f"\nSaved: {out_path}")
-print("\nPost-COVID recovery XGBoost occupancy model complete.")
+print("\nCOVID-19 Random Forest occupancy model complete.")

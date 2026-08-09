@@ -27,10 +27,10 @@ from sklearn.preprocessing import StandardScaler
 # regressors / shallow decision trees, not XGBoost/Random Forest) with the
 # actual modelling work: Lasso is a standard, citable sparse baseline, so
 # this script adds it as a third model on the SAME PRIMARY split and
-# feature set as occupancy/xgboost_model.py / occupancy/randomforest_model.py,
-# for direct comparison. Kept in its own folder (moved out of occupancy/)
+# feature set as primary_models/occupancy/xgboost_model.py / primary_models/occupancy/randomforest_model.py,
+# for direct comparison. Kept in its own folder (moved out of primary_models/occupancy/)
 # so the Lasso work can be developed further without crowding the
-# occupancy/ folder.
+# primary_models/occupancy/ folder.
 #
 # Lasso is scale-sensitive (the L1 penalty shrinks raw coefficient
 # magnitudes, so features on different scales get penalised unevenly) -
@@ -48,7 +48,7 @@ from sklearn.preprocessing import StandardScaler
 # feature usually gets some nonzero importance, just small).
 #
 # Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as
-# occupancy/xgboost_model.py / occupancy/randomforest_model.py).
+# primary_models/occupancy/xgboost_model.py / primary_models/occupancy/randomforest_model.py).
 
 plot_dir = project_root / "plots" / "lasso"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"

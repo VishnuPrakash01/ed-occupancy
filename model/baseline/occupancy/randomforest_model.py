@@ -24,12 +24,12 @@ from sklearn.ensemble import RandomForestRegressor
 # Predicts ED occupancy (patients_present) 1 hour ahead from calendar,
 # arrivals, TriageCategory arrival-mix, and staffing features ONLY - no
 # lag_*/roll_* history of the target itself (that's the full model, see
-# model/occupancy/randomforest_model.py). Same architecture and time split
-# as model/occupancy/randomforest_model.py so the two are directly
+# model/primary_models/occupancy/randomforest_model.py). Same architecture and time split
+# as model/primary_models/occupancy/randomforest_model.py so the two are directly
 # comparable - the R² gap between them is the value added by recent-
 # occupancy history over context alone.
 #
-# Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as occupancy/)
+# Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as primary_models/occupancy/)
 
 plot_dir = project_root / "plots" / "baseline" / "occupancy" / "randomforest"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"

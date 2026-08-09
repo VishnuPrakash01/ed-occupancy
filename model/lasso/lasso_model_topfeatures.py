@@ -30,9 +30,9 @@ from sklearn.preprocessing import StandardScaler
 # lag/roll history is automatically worth keeping in full.
 #
 # "Most valuable per XGBoost" is read off
-# data/models/occupancy/occupancy_rashomon_importance_matrix.csv - the mean
+# data/models/primary_models/occupancy/occupancy_rashomon_importance_matrix.csv - the mean
 # feature_importances_ across all 16 models in the Rashomon set built in
-# occupancy/hyperparameter_sweep.py, rather than a single XGBoost fit, so the
+# primary_models/occupancy/hyperparameter_sweep.py, rather than a single XGBoost fit, so the
 # selection is not sensitive to one particular (depth, n_estimators) choice.
 #
 # Selection rule (applied programmatically below, not hand-picked):
@@ -250,7 +250,7 @@ with open(meta_path, "w") as f:
         "other_cols_dropped": dropped_other,
         "importance_threshold": IMPORTANCE_THRESHOLD,
         "no_lag_roll_exemption": True,
-        "importance_source": "data/models/occupancy/occupancy_rashomon_importance_matrix.csv (mean over 16 Rashomon models)",
+        "importance_source": "data/models/primary_models/occupancy/occupancy_rashomon_importance_matrix.csv (mean over 16 Rashomon models)",
         "predict_hours_ahead": predict_hours_ahead,
         "ed_capacity": 57, "test_years": list(test_years),
         "alpha": best_alpha, "n_nonzero_coefs": n_nonzero,

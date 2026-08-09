@@ -23,12 +23,12 @@ from xgboost import XGBRegressor
 # Predicts ED occupancy (patients_present) 1 hour ahead using XGBoost, from
 # calendar, arrivals, TriageCategory arrival-mix, and staffing features
 # ONLY - no lag_*/roll_* history of the target itself (that's the full
-# model, see model/occupancy/xgboost_model.py). Same architecture and time
-# split as model/occupancy/xgboost_model.py so the two are directly
+# model, see model/primary_models/occupancy/xgboost_model.py). Same architecture and time
+# split as model/primary_models/occupancy/xgboost_model.py so the two are directly
 # comparable - the R² gap between them is the value added by recent-
 # occupancy history over context alone.
 #
-# Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as occupancy/)
+# Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as primary_models/occupancy/)
 
 plot_dir = project_root / "plots" / "baseline" / "occupancy" / "xgboost"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"

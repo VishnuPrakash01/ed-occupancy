@@ -1,10 +1,10 @@
 import sys
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
-model_dir = Path(__file__).resolve().parent.parent
+model_dir = Path(__file__).resolve().parent.parent.parent
 if str(model_dir) not in sys.path:
     sys.path.insert(0, str(model_dir))
 
@@ -17,12 +17,12 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.ensemble import RandomForestRegressor
 
-# post_covid19/randomforest_model.py - post-COVID recovery occupancy model,
+# primary_models/post_covid19/randomforest_model.py - post-COVID recovery occupancy model,
 # Random Forest counterpart to xgboost_model.py in this folder.
 #
 # Time-based split: Train 2014-2018, Val 2019, Test 2022-2024
 
-plot_dir = project_root / "plots" / "post_covid19" / "randomforest"
+plot_dir = project_root / "plots" / "primary_models" / "post_covid19" / "randomforest"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
 models_dir = project_root / "data" / "models" / "post_covid19"
 models_dir.mkdir(parents=True, exist_ok=True)

@@ -21,10 +21,10 @@ from xgboost import XGBRegressor
 # Phase 1 of the triage-based staff allocation roadmap (see conversation/
 # meeting notes; also flagged as an open item in MDs/Project_Memory.md
 # section 6). Instead of predicting total patients_present
-# (model/occupancy/), this predicts each TriageCategory level's OWN
+# (model/primary_models/occupancy/), this predicts each TriageCategory level's OWN
 # concurrent census (patients_present_triage_<level>) 1 hour ahead - one
 # XGBoost model per level, looped below, same architecture/split as
-# occupancy/xgboost_model.py (lag_1h/2h/4h/8h/24h/168h + roll_mean_4h/24h +
+# primary_models/occupancy/xgboost_model.py (lag_1h/2h/4h/8h/24h/168h + roll_mean_4h/24h +
 # roll_std_24h computed on that level's own census, plus calendar/arrivals/
 # staffing context).
 #
@@ -50,7 +50,7 @@ from xgboost import XGBRegressor
 # see Project_Memory.md section 6 for the still-open reconciliation.
 #
 # Time-based split: Train 2014-2022, Val 2023, Test 2024 (same PRIMARY
-# split as occupancy/xgboost_model.py, for direct comparison).
+# split as primary_models/occupancy/xgboost_model.py, for direct comparison).
 #
 # REQUIRES: src/features.py must have been re-run with the Phase 1
 # extension (patients_present_triage_<level> columns - section 3c) and

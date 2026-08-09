@@ -22,9 +22,9 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 #   COVID-19    train 2014-2018 / val 2019 / test 2020
 #   post-COVID  train 2014-2018 / val 2019 / test 2022-2024
 #
-# Run occupancy/xgboost_model.py, occupancy/randomforest_model.py,
-# covid19/xgboost_model.py, covid19/randomforest_model.py,
-# post_covid19/xgboost_model.py, and post_covid19/randomforest_model.py
+# Run primary_models/occupancy/xgboost_model.py, primary_models/occupancy/randomforest_model.py,
+# primary_models/covid19/xgboost_model.py, primary_models/covid19/randomforest_model.py,
+# primary_models/post_covid19/xgboost_model.py, and primary_models/post_covid19/randomforest_model.py
 # (all subfolders of this one) FIRST - this script only reads their saved
 # prediction CSVs from data/models/ and recomputes MAE/RMSE/R2 from the
 # actual/predicted columns, it does not retrain anything itself.
@@ -74,7 +74,7 @@ if missing:
 
 if not rows:
     print("\nNo prediction files found yet - nothing to compare. Run the six "
-          "baseline training scripts in occupancy/, covid19/, and post_covid19/ "
+          "baseline training scripts in primary_models/occupancy/, primary_models/covid19/, and primary_models/post_covid19/ "
           "first (or via main.py).")
     sys.exit(0)
 

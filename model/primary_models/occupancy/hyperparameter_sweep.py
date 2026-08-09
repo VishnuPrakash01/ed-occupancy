@@ -2,10 +2,10 @@ import sys
 import json
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
-model_dir = Path(__file__).resolve().parent.parent
+model_dir = Path(__file__).resolve().parent.parent.parent
 if str(model_dir) not in sys.path:
     sys.path.insert(0, str(model_dir))
 
@@ -19,40 +19,35 @@ import seaborn as sns
 import joblib
 from xgboost import XGBRegressor
 
-# covid19/hyperparameter_sweep.py
+# primary_models/occupancy/hyperparameter_sweep.py
 #
-# Same grid sweep as occupancy/hyperparameter_sweep.py, but evaluated on
-# the COVID-19 split instead of the PRIMARY split: trained on pre-pandemic
-# data only (2014-2018), validated on 2019, tested on the pandemic-onset
-# year 2020 - same split as covid19/xgboost_model.py. Same feature set
-# (full, with lag/rolling - see covid19/_data.py), learning_rate,
-# subsample, colsample_bytree, random_state as xgboost_model.py - only
-# max_depth and n_estimators vary, across every combination in the grid
-# below.
+# Grid sweep over max_depth x n_estimators for the PRIMARY XGBoost occupancy
+# model (full feature set, with lag/rolling - see model/_data.py (shared)). Same
+# split, learning_rate, subsample, colsample_bytree, random_state as
+# xgboost_model.py - only max_depth and n_estimators vary, across every
+# combination in the grid below.
 #
-# Early stopping is switched OFF here for the same reason as the PRIMARY
-# sweep: every combination trains for exactly its specified n_estimators,
-# so the n_estimators axis actually measures something.
-#
-# Purpose: the PRIMARY sweep (occupancy/hyperparameter_sweep.py) showed
-# tuning barely moves Test R2 (0.9027-0.9167, a 0.014 spread) on a normal
-# year. This checks whether that holds under the COVID-19 demand shock too,
-# or whether depth/n_estimators choice matters more once the model is
-# stress-tested against a genuine regime change.
+# Unlike xgboost_model.py (which uses early_stopping_rounds=20 to pick the
+# number of trees automatically), early stopping is switched OFF here:
+# every combination trains for exactly its specified n_estimators, so the
+# n_estimators axis actually measures something - with early stopping left
+# on, larger n_estimators caps would often collapse to the same effective
+# tree count once validation MAE plateaus, hiding the effect this sweep is
+# trying to isolate.
 #
 # Grid: max_depth in [3, 4, 5, 6], n_estimators in [100, 300, 500, 700]
 # (16 combinations total). Runtime scales with len(depths) *
 # len(n_estimators_list) - trim either list below for a faster/coarser run.
 
-plot_dir = project_root / "plots" / "covid19" / "hyperparameter_sweep"
+plot_dir = project_root / "plots" / "primary_models" / "occupancy" / "hyperparameter_sweep"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
-models_dir = project_root / "data" / "models" / "covid19"
+models_dir = project_root / "data" / "models" / "occupancy"
 models_dir.mkdir(parents=True, exist_ok=True)
 predict_hours_ahead = 1
 
-train_years = range(2014, 2019)
-val_years = [2019]
-test_years = [2020]
+train_years = range(2014, 2023)
+val_years = [2023]
+test_years = [2024]
 
 depths = [3, 4, 5, 6]
 n_estimators_list = [100, 300, 500, 700]
@@ -99,7 +94,7 @@ for depth in depths:
 
 results_df = pd.DataFrame(all_results)[["max_depth", "n_estimators", "split", "MAE", "RMSE", "R2"]]
 print(f"\n{'='*60}")
-print("HYPERPARAMETER SWEEP — all combinations, all splits (COVID-19 subset)")
+print("HYPERPARAMETER SWEEP — all combinations, all splits")
 print(f"{'='*60}")
 print(results_df.to_string(index=False))
 
@@ -124,8 +119,8 @@ print(f"Train R2={best_train_row['R2']:.4f} vs Test R2={best_row['R2']:.4f}  (ga
 # Heatmap: Test R2 by depth x n_estimators
 pivot_r2 = test_df.pivot(index="max_depth", columns="n_estimators", values="R2").reindex(index=depths, columns=n_estimators_list)
 plt.figure(figsize=(9, 6))
-sns.heatmap(pivot_r2, annot=True, fmt=".3f", cmap="viridis", center=0)
-plt.title("Occupancy (COVID-19 subset) — Test R² by max_depth x n_estimators")
+sns.heatmap(pivot_r2, annot=True, fmt=".3f", cmap="viridis")
+plt.title("Occupancy (PRIMARY) — Test R² by max_depth x n_estimators")
 plt.xlabel("n_estimators")
 plt.ylabel("max_depth")
 plt.tight_layout()
@@ -135,7 +130,7 @@ save_plot(plot_dir, "test_r2_heatmap.png")
 pivot_mae = test_df.pivot(index="max_depth", columns="n_estimators", values="MAE").reindex(index=depths, columns=n_estimators_list)
 plt.figure(figsize=(9, 6))
 sns.heatmap(pivot_mae, annot=True, fmt=".2f", cmap="magma_r")
-plt.title("Occupancy (COVID-19 subset) — Test MAE by max_depth x n_estimators")
+plt.title("Occupancy (PRIMARY) — Test MAE by max_depth x n_estimators")
 plt.xlabel("n_estimators")
 plt.ylabel("max_depth")
 plt.tight_layout()
@@ -146,10 +141,9 @@ plt.figure(figsize=(9, 6))
 for depth in depths:
     sub = test_df[test_df["max_depth"] == depth].sort_values("n_estimators")
     plt.plot(sub["n_estimators"], sub["R2"], marker="o", label=f"max_depth={depth}")
-plt.axhline(0, color="black", linewidth=0.8)
 plt.xlabel("n_estimators")
 plt.ylabel("Test R²")
-plt.title("Occupancy (COVID-19 subset) — Test R² vs n_estimators, by depth")
+plt.title("Occupancy (PRIMARY) — Test R² vs n_estimators, by depth")
 plt.legend()
 plt.tight_layout()
 save_plot(plot_dir, "test_r2_vs_n_estimators.png")
@@ -171,7 +165,7 @@ save_plot(plot_dir, "train_vs_test_r2_best_depth.png")
 best_importance = importance_by_combo[(best_depth, best_n_est)]
 plt.figure(figsize=(10, 7))
 sns.barplot(data=best_importance.head(15), x="Importance", y="Feature")
-plt.title(f"XGBoost Feature Importance (COVID-19 subset) — best combo (max_depth={best_depth}, n_estimators={best_n_est})")
+plt.title(f"XGBoost Feature Importance — best combo (max_depth={best_depth}, n_estimators={best_n_est})")
 plt.tight_layout()
 save_plot(plot_dir, "feature_importance_best.png")
 
@@ -226,8 +220,8 @@ else:
     print(f"  Mean : {offdiag.mean():.3f}   Min : {offdiag.min():.3f}   Max : {offdiag.max():.3f}  "
           f"(1.0 = identical rankings, 0 = no relationship)")
 
-    importance_matrix.to_csv(models_dir / "covid19_rashomon_importance_matrix.csv")
-    importance_spearman.to_csv(models_dir / "covid19_rashomon_importance_spearman.csv")
+    importance_matrix.to_csv(models_dir / "occupancy_rashomon_importance_matrix.csv")
+    importance_spearman.to_csv(models_dir / "occupancy_rashomon_importance_spearman.csv")
 
     plt.figure(figsize=(8, 6))
     sns.heatmap(importance_spearman, annot=(len(combo_labels) <= 8), fmt=".3f", cmap="coolwarm", vmin=0, vmax=1)
@@ -255,8 +249,8 @@ else:
     print(f"\nPairwise Pearson correlation of raw predictions across the Rashomon set:")
     print(f"  Mean : {offdiag_pred.mean():.4f}   Min : {offdiag_pred.min():.4f}   Max : {offdiag_pred.max():.4f}")
 
-    pred_matrix.to_csv(models_dir / "covid19_rashomon_predictions.csv")
-    pred_pairwise_corr.to_csv(models_dir / "covid19_rashomon_predictions_pearson.csv")
+    pred_matrix.to_csv(models_dir / "occupancy_rashomon_predictions.csv")
+    pred_pairwise_corr.to_csv(models_dir / "occupancy_rashomon_predictions_pearson.csv")
 
     plt.figure(figsize=(9, 5))
     plt.hist(pred_matrix["range"], bins=40, color="#4a6fa5")
@@ -282,15 +276,15 @@ else:
     save_plot(plot_dir, "rashomon_predictions_overlay_30d.png")
 
 # Save full results grid
-out_path = models_dir / "covid19_hyperparameter_sweep.csv"
+out_path = models_dir / "occupancy_hyperparameter_sweep.csv"
 results_df.to_csv(out_path, index=False)
 print(f"\nSaved: {out_path}")
 
 # Persist the best model + its feature column order and chosen hyperparameters
 best_model = models_by_combo[(best_depth, best_n_est)]
-model_path = models_dir / "covid19_xgboost_model_tuned.joblib"
+model_path = models_dir / "occupancy_xgboost_model_tuned.joblib"
 joblib.dump(best_model, model_path)
-meta_path = models_dir / "covid19_xgboost_model_tuned_meta.json"
+meta_path = models_dir / "occupancy_xgboost_model_tuned_meta.json"
 with open(meta_path, "w") as f:
     json.dump({
         "feature_cols": feature_cols, "predict_hours_ahead": predict_hours_ahead,
@@ -303,5 +297,4 @@ with open(meta_path, "w") as f:
 print(f"Saved best model: {model_path}")
 print(f"Saved metadata: {meta_path}")
 
-print("\nHyperparameter sweep (COVID-19 subset, XGBoost) complete.")
-98
+print("\nHyperparameter sweep (occupancy, PRIMARY split, XGBoost) complete.")

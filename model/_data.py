@@ -15,28 +15,13 @@ Reads data/processed/processed_hourly_occupancy_with_triagecategory.csv
 there, so no encoding happens here.
 
 load_hourly() itself doesn't fix a split - each calling script (in
-model/occupancy/, model/covid19/, model/post_covid19/, or model/lasso/)
+model/primary_models/occupancy/, model/primary_models/covid19/, model/primary_models/post_covid19/, or model/lasso/)
 passes its own train/val/test years to time_split(). See the calling
 script's own header comment for which split it uses and why. Also used
-directly by model/occupancy/xgboost_model_train2017.py and both
+directly by model/primary_models/occupancy/xgboost_model_train2017.py and both
 hyperparameter_sweep.py scripts, which reuse this same file with their own
 split/grid on top.
 
-model/triage_occupancy/_data.py is NOT part of this consolidation - it
-predicts a single TriageCategory level's own concurrent census rather than
-total patients_present, with a materially different load_hourly() (level
-selection, different target column), so it stays as its own file.
-
-2026-08 consolidation: this used to be four near-identical per-folder
-copies (model/{occupancy,covid19,post_covid19,lasso}/_data.py), kept
-separate under a self-contained-copy convention. Since the four copies
-were identical except for their docstrings, they were consolidated into
-this single shared file - each importing script now adds model/ to
-sys.path before `from _data import ...` (see the calling script's import
-block). time_split()/evaluate()/add_lag_roll_features() are themselves
-shared via utils.py (2026-07-25 cleanup pass); re-exported below so
-`from _data import load_hourly, time_split, evaluate` keeps working
-unchanged in every calling script.
 """
 
 import sys
