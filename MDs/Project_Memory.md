@@ -312,3 +312,25 @@ User asked to recheck both chapters after this session's run of EDA edits (Logs 
 - Spot-checked Chapter 4 §4.3 (Baseline Model) numbers against the original pipeline run log - all match exactly (XGBoost Test R²=0.4918, Random Forest 0.4923, Lasso 0.1043) - confirms the reorg didn't change what these scripts compute, only where they live.
 
 **Result: no changes needed to either chapter.** Every numeric claim in Chapter 4 traces to a computation this session's edits left untouched, and neither chapter references any of the removed plots, added plot, or the baseline folder layout by name or path.
+
+## 22. Log: 2026-08-09 (later still) — 8 duplicate `_data.py` files consolidated into 2 shared files
+
+User noticed (while reviewing `model/baseline/post_covid19/_data.py`) that the four `model/baseline/{occupancy,covid19,post_covid19,lasso}/_data.py` copies were byte-identical apart from their docstrings, and asked whether they could be a single global file instead. Checking the equivalent non-baseline group (`model/{occupancy,covid19,post_covid19,lasso}/_data.py`, the with-lag/full models) found the exact same pattern - four copies, identical `load_hourly()` logic, docstring-only differences. `model/triage_occupancy/_data.py` is genuinely different (predicts one TriageCategory level's own census, different function signature) and was left alone either way. User chose to consolidate both groups (8 files -> 2), not just the baseline group.
+
+**New shared files:**
+- `model/baseline/_data.py` - one level above the four baseline subfolders, generic docstring (no longer claims to be "the copy paired with split X" since it's now used by all four), otherwise identical logic to the old per-folder copies (16 features, no lag_*/roll_* columns).
+- `model/_data.py` - one level above the four full-model subfolders, same treatment (25 features, includes `add_lag_roll_features()`-derived `lag_*`/`roll_*` columns). `model/triage_occupancy/_data.py` untouched, still resolved via its own folder as before.
+
+**Import mechanism:** every `model/*/_data.py` used to be found automatically, because Python always puts the executed script's own directory on `sys.path[0]`, and the old copies lived right next to their importing script. Removing the local copies breaks that, so every one of the 18 importing scripts (`xgboost_model.py`/`randomforest_model.py`/`lasso_model.py`/`hyperparameter_sweep.py`/`xgboost_model_train2017.py`/`lasso_model_topfeatures.py` across both groups) had an explicit `sys.path.insert(0, ...)` added for the new shared directory, right after the existing `project_root` insert:
+- Baseline group (7 scripts): `baseline_dir = Path(__file__).resolve().parent.parent` -> `model/baseline/`
+- Full group (11 scripts): `model_dir = Path(__file__).resolve().parent.parent` -> `model/`
+
+Applied programmatically (regex-matched the existing `project_root` sys.path block in all 18 files, inserted the new block immediately after) rather than by hand, to guarantee identical treatment across every file.
+
+**Verification (all done before deleting the old copies):**
+- `py_compile` clean across every file in `model/`.
+- For all 18 importing scripts: executed each script's *actual* import-setup lines verbatim (not a hand-recomputed approximation - an earlier verification pass that recomputed the path depth itself had a bug that silently masked a real problem, caught and redone) in a subprocess with `cwd` set to the script's own directory (matching how `main.py`/the dashboard invoke them), then confirmed `_data.__file__` resolved to the intended shared file - all 7 baseline scripts resolved to `model/baseline/_data.py`, all 11 full-group scripts resolved to `model/_data.py`.
+- Ran `load_hourly()` end-to-end (real data, not mocked) for one script per group: baseline resolved 16 features, full resolved 25 features - both match the feature counts already seen in this session's full pipeline run (16/16 and 23/25 nonzero Lasso coefficients respectively).
+- Confirmed `model/triage_occupancy/xgboost_model.py` (untouched) still resolves its own local `_data.py` correctly and is unaffected by the new `model/_data.py` now sitting one level up, since that script was never given a `model_dir` sys.path entry.
+
+Net effect: `model/` went from 9 `_data.py` files (8 near-duplicates + 1 genuinely unique) to 3 (2 shared + 1 unique), with no behavioural change to any script - same features, same splits, same outputs.

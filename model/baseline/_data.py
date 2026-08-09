@@ -1,40 +1,38 @@
 """
-baseline/lasso/_data.py
-Shared feature engineering + time-based train/val/test split for the
-baseline Lasso model - the no-lag/no-rolling-window counterpart used
-alongside model/lasso/_data.py's full (with-lag) version.
-
-Predicts patients_present `predict_hours_ahead` hours ahead from calendar,
+baseline/_data.py
+Shared feature engineering + time-based train/val/test split for every
+baseline model (XGBoost, Random Forest, Lasso) across every split -
+occupancy (PRIMARY), covid19, post_covid19, and lasso all import this same
+file. "Baseline" means the no-lag/no-rolling-window counterpart to the
+full models in model/{occupancy,covid19,post_covid19,lasso}/_data.py: it
+predicts patients_present `predict_hours_ahead` hours ahead from calendar,
 arrivals, TriageCategory arrival-mix, and staffing features only - no
 lag_*/roll_* history of the target itself. It exists to show what's
 predictable from context alone, without leaning on "occupancy an hour ago
-looked like this" - a no-lag ablation slice promoted into its own
-standalone baseline model, trained/evaluated with the PRIMARY split for
-direct comparison against model/occupancy/ and model/lasso/.
+looked like this".
 
 Reads data/processed/processed_hourly_occupancy_with_triagecategory.csv
 (preprocessing.py step 10) - season/day_name are already label-encoded
 there, so no encoding happens here.
 
-Split: train_years = range(2014, 2023), val_years = [2023], test_years = [2024]
-(same PRIMARY split as model/occupancy/). Identical copies of this file
-also live in baseline/occupancy/, baseline/covid19/, and baseline/post_covid19/
-(2026-08 folder-per-split reorganisation) - kept per-folder rather than
-imported across folders, matching the existing self-contained-copy
-convention already used by model/lasso/_data.py etc.
+load_hourly() itself doesn't fix a split - each calling script (in
+baseline/occupancy/, baseline/covid19/, baseline/post_covid19/, or
+baseline/lasso/) passes its own train/val/test years to time_split(). See
+the calling script's own header comment for which split it uses and why.
 
-time_split()/evaluate() used to be defined locally here (identically to
-every other model/*/_data.py) - now shared via utils.py (2026-07-25
-cleanup pass). Re-exported below so `from _data import load_hourly,
-time_split, evaluate` in xgboost_model.py / randomforest_model.py keeps
-working unchanged. No add_lag_roll_features() import here - this baseline
-deliberately has no lag_*/roll_* features (see module docstring above).
+2026-08 consolidation: this used to be four near-identical per-folder
+copies (baseline/{occupancy,covid19,post_covid19,lasso}/_data.py), kept
+separate under a self-contained-copy convention. Since the four copies
+were byte-identical except for their docstrings, they were consolidated
+into this single shared file - each importing script now adds
+model/baseline/ to sys.path before `from _data import ...` (see the
+calling script's import block).
 """
 
 import sys
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 

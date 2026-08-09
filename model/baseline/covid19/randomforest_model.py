@@ -4,6 +4,9 @@ from pathlib import Path
 project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
+baseline_dir = Path(__file__).resolve().parent.parent
+if str(baseline_dir) not in sys.path:
+    sys.path.insert(0, str(baseline_dir))
 
 from utils import save_plot
 from _data import load_hourly, time_split, evaluate
