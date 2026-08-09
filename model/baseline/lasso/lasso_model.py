@@ -2,7 +2,7 @@ import sys
 import json
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
@@ -17,7 +17,7 @@ import joblib
 from sklearn.linear_model import Lasso
 from sklearn.preprocessing import StandardScaler
 
-# baseline/lasso_model.py - BASELINE Lasso (no lag/rolling features).
+# baseline/lasso/lasso_model.py - BASELINE Lasso (no lag/rolling features).
 #
 # Same no-lag ablation as baseline/xgboost_model.py and
 # baseline/randomforest_model.py: predicts ED occupancy from calendar,

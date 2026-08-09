@@ -1,24 +1,27 @@
 """
-baseline/_data.py
+baseline/lasso/_data.py
 Shared feature engineering + time-based train/val/test split for the
-baseline occupancy models (XGBoost and Random Forest) - the FULL occupancy
-model WITHOUT lag/rolling-window features.
+baseline Lasso model - the no-lag/no-rolling-window counterpart used
+alongside model/lasso/_data.py's full (with-lag) version.
 
-This is the no-lag/no-rolling counterpart to model/occupancy/_data.py: it
-predicts patients_present `predict_hours_ahead` hours ahead from calendar,
+Predicts patients_present `predict_hours_ahead` hours ahead from calendar,
 arrivals, TriageCategory arrival-mix, and staffing features only - no
 lag_*/roll_* history of the target itself. It exists to show what's
 predictable from context alone, without leaning on "occupancy an hour ago
 looked like this" - a no-lag ablation slice promoted into its own
 standalone baseline model, trained/evaluated with the PRIMARY split for
-direct comparison against model/occupancy/.
+direct comparison against model/occupancy/ and model/lasso/.
 
 Reads data/processed/processed_hourly_occupancy_with_triagecategory.csv
 (preprocessing.py step 10) - season/day_name are already label-encoded
 there, so no encoding happens here.
 
 Split: train_years = range(2014, 2023), val_years = [2023], test_years = [2024]
-(same PRIMARY split as model/occupancy/).
+(same PRIMARY split as model/occupancy/). Identical copies of this file
+also live in baseline/occupancy/, baseline/covid19/, and baseline/postcovid19/
+(2026-08 folder-per-split reorganisation) - kept per-folder rather than
+imported across folders, matching the existing self-contained-copy
+convention already used by model/lasso/_data.py etc.
 
 time_split()/evaluate() used to be defined locally here (identically to
 every other model/*/_data.py) - now shared via utils.py (2026-07-25
@@ -31,7 +34,7 @@ deliberately has no lag_*/roll_* features (see module docstring above).
 import sys
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 

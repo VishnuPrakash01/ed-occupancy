@@ -22,12 +22,12 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 #   COVID-19    train 2014-2018 / val 2019 / test 2020
 #   post-COVID  train 2014-2018 / val 2019 / test 2022-2024
 #
-# Run xgboost_model.py, randomforest_model.py, xgboost_model_covid19.py,
-# randomforest_model_covid19.py, xgboost_model_postcovid19.py, and
-# randomforest_model_postcovid19.py (all in this folder) FIRST - this
-# script only reads their saved prediction CSVs from data/models/ and
-# recomputes MAE/RMSE/R2 from the actual/predicted columns, it does not
-# retrain anything itself.
+# Run occupancy/xgboost_model.py, occupancy/randomforest_model.py,
+# covid19/xgboost_model.py, covid19/randomforest_model.py,
+# postcovid19/xgboost_model.py, and postcovid19/randomforest_model.py
+# (all subfolders of this one) FIRST - this script only reads their saved
+# prediction CSVs from data/models/ and recomputes MAE/RMSE/R2 from the
+# actual/predicted columns, it does not retrain anything itself.
 #
 # Purpose: see in one place how far the "context only" ceiling seen on the
 # PRIMARY split (Test R2 ~0.45-0.49) shifts once the model is evaluated
@@ -74,7 +74,8 @@ if missing:
 
 if not rows:
     print("\nNo prediction files found yet - nothing to compare. Run the six "
-          "baseline training scripts in this folder first (or via main.py).")
+          "baseline training scripts in occupancy/, covid19/, and postcovid19/ "
+          "first (or via main.py).")
     sys.exit(0)
 
 compare_df = pd.DataFrame(rows)

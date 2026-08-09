@@ -2,7 +2,7 @@ import sys
 import json
 from pathlib import Path
 
-project_root = Path(__file__).resolve().parent.parent.parent
+project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
@@ -14,21 +14,20 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import joblib
-from sklearn.ensemble import RandomForestRegressor
+from xgboost import XGBRegressor
 
-# baseline/randomforest_model.py - BASELINE occupancy model, Random Forest
-# counterpart to xgboost_model.py in this folder.
-# Predicts ED occupancy (patients_present) 1 hour ahead from calendar,
-# arrivals, TriageCategory arrival-mix, and staffing features ONLY - no
-# lag_*/roll_* history of the target itself (that's the full model, see
-# model/occupancy/randomforest_model.py). Same architecture and time split
-# as model/occupancy/randomforest_model.py so the two are directly
+# baseline/occupancy/xgboost_model.py - BASELINE occupancy model.
+# Predicts ED occupancy (patients_present) 1 hour ahead using XGBoost, from
+# calendar, arrivals, TriageCategory arrival-mix, and staffing features
+# ONLY - no lag_*/roll_* history of the target itself (that's the full
+# model, see model/occupancy/xgboost_model.py). Same architecture and time
+# split as model/occupancy/xgboost_model.py so the two are directly
 # comparable - the R² gap between them is the value added by recent-
 # occupancy history over context alone.
 #
 # Time-based split: Train 2014-2022, Val 2023, Test 2024 (same as occupancy/)
 
-plot_dir = project_root / "plots" / "baseline" / "randomforest"
+plot_dir = project_root / "plots" / "baseline" / "occupancy" / "xgboost"
 data_path = project_root / "data" / "processed" / "processed_hourly_occupancy_with_triagecategory.csv"
 models_dir = project_root / "data" / "models" / "baseline"
 models_dir.mkdir(parents=True, exist_ok=True)
@@ -41,16 +40,19 @@ test_years = [2024]
 model_df, feature_cols = load_hourly(data_path, predict_hours_ahead)
 X_train, y_train, X_val, y_val, X_test, y_test = time_split(model_df, feature_cols, train_years, val_years, test_years)
 
-print(f"\nTraining Random Forest baseline model (predicting t+{predict_hours_ahead}h occupancy, no lag/rolling features)...")
-model = RandomForestRegressor(
-    n_estimators=300,
-    max_depth=12,
-    min_samples_split=5,
-    min_samples_leaf=2,
+print(f"\nTraining XGBoost baseline model (predicting t+{predict_hours_ahead}h occupancy, no lag/rolling features)...")
+model = XGBRegressor(
+    n_estimators=500,
+    max_depth=5,
+    learning_rate=0.05,
+    subsample=0.8,
+    colsample_bytree=0.8,
+    early_stopping_rounds=20,
+    eval_metric="mae",
     random_state=42,
     n_jobs=-1,
 )
-model.fit(X_train, y_train)
+model.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=50)
 
 results = []
 for name, X, y in [("Train", X_train, y_train), ("Val", X_val, y_val), ("Test", X_test, y_test)]:
@@ -98,7 +100,7 @@ importance = pd.DataFrame({
 
 plt.figure(figsize=(10, 7))
 sns.barplot(data=importance, x="Importance", y="Feature")
-plt.title(f"Random Forest Feature Importance (baseline, no lag/rolling) — t+{predict_hours_ahead}h Occupancy Prediction")
+plt.title(f"XGBoost Feature Importance (baseline, no lag/rolling) — t+{predict_hours_ahead}h Occupancy Prediction")
 plt.tight_layout()
 save_plot(plot_dir, "feature_importance.png")
 
@@ -128,19 +130,19 @@ test_out["actual"] = y_test.values
 test_out["predicted"] = test_pred
 test_out["error"] = test_out["actual"] - test_out["predicted"]
 
-out_path = models_dir / f"baseline_predictions_{max(test_years)}_randomforest.csv"
+out_path = models_dir / f"baseline_predictions_{max(test_years)}_xgboost.csv"
 test_out.to_csv(out_path)
 print(f"\nSaved: {out_path}")
 
 # Persist the fitted model + its feature column order, so other scripts
 # can reload it without retraining.
-model_path = models_dir / "baseline_randomforest_model.joblib"
+model_path = models_dir / "baseline_xgboost_model.joblib"
 joblib.dump(model, model_path)
-meta_path = models_dir / "baseline_randomforest_model_meta.json"
+meta_path = models_dir / "baseline_xgboost_model_meta.json"
 with open(meta_path, "w") as f:
     json.dump({"feature_cols": feature_cols, "predict_hours_ahead": predict_hours_ahead,
                "ed_capacity": 57, "test_years": list(test_years)}, f, indent=2)
 print(f"Saved model: {model_path}")
 print(f"Saved metadata: {meta_path}")
 
-print("\nBaseline (no lag/rolling) Random Forest occupancy model complete.")
+print("\nBaseline (no lag/rolling) XGBoost occupancy model complete.")
