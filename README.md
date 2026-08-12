@@ -56,9 +56,11 @@ MDs/            Thesis writing: chapter drafts, methodology notes, and
                 start there for full context on decisions and open items).
 ```
 
-`data/`, `plots/`, and `old_dataset/` (an archived pre-TriageCategory copy
-of the whole pipeline, kept for reproducibility) are intentionally not
-tracked in this repo - see `.gitignore` and the **Data** section below.
+`data/` and `old_dataset/` (an archived pre-TriageCategory copy of the whole
+pipeline, kept for reproducibility) are intentionally not tracked in this
+repo - see `.gitignore` and the **Data** section below. `plots/` (chart
+images only, no patient data, ~75MB) *is* tracked, so the dashboard's EDA
+Explorer view works on a public deployment with no extra setup.
 
 ## Setup
 
@@ -90,9 +92,44 @@ order and what each step does. Individual scripts under `eda/` and
 
 The raw synthetic patient dataset and real staff-rota extract aren't
 included in this repo (not ours to redistribute, and the merged/processed
-CSVs alone run to ~2GB). To reproduce results, place the raw files under
-`data/raw/` per the paths referenced in `src/data.py` / `src/backfill_staff.py`
-and run the pipeline above - every intermediate file gets regenerated.
+CSVs alone run to ~2GB). To reproduce results locally, place the raw files
+under `data/raw/` per the paths referenced in `src/data.py` /
+`src/backfill_staff.py` and run the pipeline above - every intermediate
+file gets regenerated.
+
+## Publishing the dashboard
+
+The dashboard (`dashboard/app.py`) has two views: **EDA Explorer**, which
+just browses the committed `plots/` images and works on any deployment with
+no setup, and **Model Runner**, which re-executes the actual pipeline
+scripts live and therefore needs `data/` present on the server - which
+isn't committed here (see **Data** above). To publish the full dashboard,
+including Model Runner, without ever putting the dataset in git:
+
+1. **Archive the data.** Zip your local `data/` folder (`data.zip`).
+2. **Upload it to Google Drive**, then share it as *Anyone with the
+   link -> Viewer*. Copy the file ID out of the share link:
+   `drive.google.com/file/d/<FILE_ID>/view`.
+3. **Push this repo to GitHub** (already connected: `origin` ->
+   `github.com/VishnuPrakash01/ed-occupancy`). `data/` stays out of git via
+   `.gitignore` - only code and `plots/` get pushed.
+4. **Deploy on [Streamlit Community Cloud](https://streamlit.io/cloud)**:
+   sign in with GitHub, "New app", point it at this repo and
+   `dashboard/app.py`.
+5. **Add the secret.** In the app's *Settings -> Secrets*, add:
+   ```toml
+   gdrive_data_file_id = "<FILE_ID from step 2>"
+   ```
+6. Deploy. On first load, `dashboard/app.py` detects `data/` is missing,
+   downloads and extracts the archive from Google Drive using the secret
+   above (one-time, a few minutes depending on connection), then reruns
+   automatically. The dataset itself is never committed to git or visible
+   in the public repo - only the deployed app instance can reach it, via
+   the secret only you control.
+
+If you'd rather not host the dataset at all, the EDA Explorer view alone
+(no secret needed) still gives a public read-only browsing experience of
+every plot in the pipeline.
 
 ## Current status / what's next
 

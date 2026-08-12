@@ -43,15 +43,17 @@ Pipeline order:
                          MDs/Project_Memory.md section 6 for how this relates (and
                          doesn't yet fully align) to the Literature Review chapter's
                          staffing-allocation framing.
-  12. model/staffing_gap/    Phase 2: required post-triage nursing reviews (EMEWS
-                         National Clinical Guideline No. 18 frequencies x actual
-                         per-triage-level census) vs actual staffing (avg_concurrent),
-                         PRIMARY test year 2024, real vs backfilled staffing split out.
-                         Also: nurse-FTE sensitivity analysis (required nurses =
-                         required reviews/hour x assumed minutes-per-review, swept
-                         over 5/10/15/20 min - guideline states no such duration, so
-                         this is an explicit assumption range, not a derived figure),
-                         broken out per hour and per triage level.
+  12. model/staffing_gap/    Phase 2: required post-triage nursing review workload
+                         (EMEWS National Clinical Guideline No. 18 frequencies x
+                         predicted per-triage-level census), PRIMARY test year 2024.
+                         Reports required reviews/hour and nurse-FTE sensitivity
+                         (required nurses = required reviews/hour x assumed
+                         minutes-per-review, swept over 5/10/15/20 min - guideline
+                         states no such duration, so this is an explicit assumption
+                         range, not a derived figure), broken out per hour and per
+                         triage level. Does NOT compare against actual staffing -
+                         avg_concurrent is a clinician figure, not nursing-specific,
+                         so it isn't a like-for-like benchmark (removed 2026-08-10).
 
 Mismatch experiment:
   Set exclude_mismatches = True to re-run with time_bin_mismatch rows removed.
@@ -123,7 +125,7 @@ model_scripts = [
     ("primary_models/post_covid19/randomforest_model.py", "Post-COVID recovery: Random Forest t+1h occupancy (train 2014-18/val 2019/test 2022-2024)"),
     ("primary_models/occupancy/compare_splits.py", "Full model (with lag/rolling): 3-way split comparison (PRIMARY vs COVID-19 vs post-COVID), incl. gap vs baseline"),
     ("triage_occupancy/xgboost_model.py", "Phase 1 staff-allocation roadmap: XGBoost per-triage-level concurrent census (t+1h), all 6 levels, PRIMARY split"),
-    ("staffing_gap/staffing_gap.py", "Phase 2 staff-allocation roadmap: required post-triage nursing reviews (EMEWS Guideline No. 18) vs actual staffing, PRIMARY test year 2024"),
+    ("staffing_gap/staffing_gap.py", "Phase 2 staff-allocation roadmap: required post-triage nursing review workload (EMEWS Guideline No. 18 x predicted census), PRIMARY test year 2024 - no staffing comparison"),
 ]
 
 def validate_pipeline_inputs():

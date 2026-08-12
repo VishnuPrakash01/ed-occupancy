@@ -176,10 +176,7 @@ plt.xticks(rotation=45, ha="right")
 plt.tight_layout()
 save_plot(plot_dir, "08_staffing_vs_occupancy_binned.png")
 
-# 9. autocorrelation - justifies model lags (1, 2, 4, 8, 24, 168h). Plot
-# removed per user request; the underlying values are kept and printed
-# since they're the actual justification for the lag_hours choice used
-# throughout model/*/_data.py, not just illustrative.
+# 9. autocorrelation -
 subsection("Autocorrelation of patients_present")
 series = df["patients_present"]
 model_lags = [1, 2, 4, 8, 24, 168]
@@ -202,10 +199,7 @@ plt.legend()
 plt.tight_layout()
 save_plot(plot_dir, "10_rolling_mean_illustration.png")
 
-# 11. correlation matrix - sized to the number of columns rather than a
-# fixed figsize, since this dataset's ~34 numeric columns (vs ~20-25 for
-# the other EDA scripts' correlation matrices) made a fixed (15, 12) figure
-# too cramped for the 2-decimal annotations to stay readable.
+# 11. correlation matrix
 subsection("Correlation Matrix")
 corr_cols = [c for c in numeric_cols if c != "staffing_decile"]
 corr_matrix = df[corr_cols].corr()
@@ -222,10 +216,7 @@ save_plot(plot_dir, "11_correlation_matrix.png")
 print("\nCorrelation with patients_present:")
 print(corr_matrix["patients_present"].sort_values(ascending=False).round(3))
 
-# 12. summary stats table - describe() returns every row (including
-# count) as float64, so count rendered as "96473.0" in the table image;
-# formatted separately here so count reads as a plain, comma-grouped
-# integer and every other stat keeps a consistent 2-decimal format.
+# 12. summary stats table
 summary_cols = ["patients_present", "occupancy_rate_pct", "avg_concurrent"]
 summary_cols = [c for c in summary_cols if c in df.columns]
 summary_table = df[summary_cols].describe().round(2).astype(object)

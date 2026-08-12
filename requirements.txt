@@ -12,3 +12,9 @@ joblib==1.5.3
 # Interactive dashboard (dashboard/app.py) - not pinned, install latest:
 #   pip install streamlit
 streamlit
+
+# Only needed for the public deployment's data-bootstrap step
+# (dashboard/app.py's _ensure_data_present()) - downloads data/ from a
+# private Google Drive archive on first run. Not needed for local dev where
+# data/ already exists.
+gdown

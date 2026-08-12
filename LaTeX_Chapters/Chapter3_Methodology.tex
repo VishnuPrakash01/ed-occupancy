@@ -4,52 +4,94 @@
 % Preamble requirements: amsmath (equations, \operatorname*), tikz +
 % pgfplots (compat=1.15) with calc/plotmarks/patterns/shapes/positioning,
 % and booktabs (used in Chapter 1's table). All already assumed loaded.
+% The opening pipeline diagram below is deliberately NOT a floating
+% `figure` environment (no [h]/[htbp]/[H] placement, no extra package
+% required) - it is a plain `center` block with a manually numbered
+% caption, so it is typeset exactly where it sits in the source and
+% cannot be skipped past by the following prose, regardless of how much
+% vertical space the chapter heading takes in this document's class.
+% CITATION STYLE: for numeric references (e.g. "[1]" instead of "(Author, Year)"),
+% load natbib with the numbers option -- \usepackage[numbers]{natbib} -- and use a
+% natbib-compatible numeric bibliography style, e.g. \bibliographystyle{plainnat}
+% (or unsrtnat/abbrvnat). No \citep{}/\citet{} calls in this or any other chapter
+% file need to change -- natbib renders them numerically automatically once the
+% package option and .bst are set. This is a main.tex preamble change only.
 % ============================================================
 
 \chapter{Methodology}
 \label{chap:methodology}
 
-This thesis implements an end-to-end pipeline, run by a single orchestrating entry point, that moves from raw patient- and staff-level records to staffing-relevant forecasts. The stages, in order:
-
-\begin{enumerate}
-  \item \textbf{Staffing backfill} -- reconstruct a continuous 2014--2024 daily staffing series from a short window of real rota data (Section~\ref{sec:data-collection-preprocessing}).
-  \item \textbf{Data merging} -- join the patient-level attendance dataset with the backfilled staffing series (Section~\ref{sec:data-collection-preprocessing}).
-  \item \textbf{Feature engineering} -- reconstruct hourly ED occupancy from patient arrival/departure timestamps via a sweep-line algorithm; derive admission-load and trolley-boarding signals, plus per-triage hourly arrivals and concurrent census using the same sweep-line logic applied independently to each acuity category (Section~\ref{sec:feature-engineering-occupancy}).
-  \item \textbf{Preprocessing} -- clean the merged dataset, validate internal consistency (staffing-merge accuracy, time-bin labelling), engineer temporal features, and log-transform skewed targets.
-  \item \textbf{Exploratory data analysis} -- characterise the raw, generated, and merged datasets (reported in Chapter 4).
-  \item \textbf{Modelling} -- train the secondary TTC/TTT models, then a family of occupancy-forecasting models: a context-only baseline, a primary model extending it with lagged/rolling occupancy history, a Lasso comparison (both feature sets, plus a feature-selected variant), two robustness splits (COVID-19, post-COVID), a training-window comparison, and a hyperparameter sweep constructing a Rashomon set (Sections~\ref{sec:model-selection}--\ref{sec:hyperparameter-sweep-rashomon}).
-  \item \textbf{Triage-stratified extension} -- repeat occupancy forecasting per triage level, then compare the resulting required staffing effort (via a published clinical guideline) against actual staffing (Sections~\ref{sec:triage-stratified-census}--\ref{sec:staffing-gap-analysis}).
-\end{enumerate}
-
-\begin{figure}[htbp]
-\centering
+\begin{center}
+{\renewcommand{\arraystretch}{0.82}
 \begin{tikzpicture}[
-  node distance=0.42cm,
+  node distance=0.12cm,
   stage/.style={rectangle, draw, rounded corners=2pt, fill=blue!6, align=center,
-    text width=8.4cm, minimum height=0.9cm, inner sep=5pt, font=\small},
+    text width=7.2cm, inner sep=3pt, font=\small},
   arr/.style={->, thick}
 ]
-\node[stage] (s1) {\textbf{1. Staffing backfill} \\ \footnotesize construct a full 2014--2024 daily staffing series from the real rota window (Section~\ref{sec:data-collection-preprocessing})};
-\node[stage, below=of s1] (s2) {\textbf{2. Data merging} \\ \footnotesize join patient-level attendances with the backfilled staffing series by date};
-\node[stage, below=of s2] (s3) {\textbf{3. Feature engineering} \\ \footnotesize sweep-line occupancy reconstruction, admission-load ratio, per-triage census (Section~\ref{sec:feature-engineering-occupancy})};
-\node[stage, below=of s3] (s4) {\textbf{4. Preprocessing} \\ \footnotesize consistency validation, temporal features, log-transformed targets};
-\node[stage, below=of s4] (s5) {\textbf{5. Exploratory data analysis} \\ \footnotesize characterise raw, generated, and merged datasets (Chapter~4)};
-\node[stage, below=of s5] (s6) {\textbf{6. Modelling} \\ \footnotesize TTC/TTT models, context baseline, PRIMARY model, Lasso, robustness splits, Rashomon sweep (Sections~\ref{sec:model-selection}--\ref{sec:hyperparameter-sweep-rashomon})};
-\node[stage, below=of s6] (s7) {\textbf{7. Triage-stratified extension} \\ \footnotesize per-level census forecasts compared against the EMEWS guideline (Sections~\ref{sec:triage-stratified-census}--\ref{sec:staffing-gap-analysis})};
+\node[stage] (s1) {\textbf{Staffing Backfill} \\ \footnotesize (2014--2024 Daily Staffing Series)};
+\node[stage, below=of s1] (s2) {\textbf{Data Merging} \\ \footnotesize (Patient Attendance + Staffing Dataset)};
+\node[stage, below=of s2] (s3) {\textbf{Feature Engineering} \\[0pt]
+  \footnotesize\begin{tabular}[t]{@{}l@{}}
+    $\bullet$~Hourly ED Occupancy \\
+    $\bullet$~Admission Load \\
+    $\bullet$~Trolley Boarding \\
+    $\bullet$~Hourly Arrivals by Triage \\
+    $\bullet$~Concurrent Census by Triage
+  \end{tabular}};
+\node[stage, below=of s3] (s4) {\textbf{Preprocessing} \\[0pt]
+  \footnotesize\begin{tabular}[t]{@{}l@{}}
+    $\bullet$~Data Cleaning \\
+    $\bullet$~Validation \\
+    $\bullet$~Temporal Features \\
+    $\bullet$~Log Transformation
+  \end{tabular}};
+\node[stage, below=of s4] (s5) {\textbf{Exploratory Data Analysis}};
+\node[stage, below=of s5] (s6) {\textbf{Modelling} \\[0pt]
+  \footnotesize\begin{tabular}[t]{@{}l@{}}
+    $\bullet$~TTC/TTT Models \\
+    $\bullet$~Context-only Baseline \\
+    $\bullet$~Primary Occupancy Model \\
+    $\bullet$~Lasso Variants \\
+    $\bullet$~Robustness Analyses \\
+    $\bullet$~Training Window Comparison \\
+    $\bullet$~Rashomon Set
+  \end{tabular}};
+\node[stage, below=of s6] (s7) {\textbf{Triage-Stratified Extension} \\[0pt]
+  \footnotesize\begin{tabular}[t]{@{}l@{}}
+    $\bullet$~Per-Triage Occupancy Forecasts \\
+    $\bullet$~Staffing Requirement Estimation \\
+    $\bullet$~Comparison with Actual Staffing
+  \end{tabular}};
 \draw[arr] (s1.south) -- (s2.north);
 \draw[arr] (s2.south) -- (s3.north);
 \draw[arr] (s3.south) -- (s4.north);
 \draw[arr] (s4.south) -- (s5.north);
 \draw[arr] (s5.south) -- (s6.north);
 \draw[arr] (s6.south) -- (s7.north);
-\end{tikzpicture}
-\caption{The seven-stage analysis pipeline, run end to end by a single orchestrating entry point. Each stage is a separate, inspectable step, so intermediate outputs can be validated independently before being passed downstream.}
+\end{tikzpicture}}
+
+\refstepcounter{figure}
 \label{fig:pipeline-flowchart}
-\end{figure}
+\addcontentsline{lof}{figure}{\protect\numberline{\thefigure}The seven-stage analysis pipeline}
+\parbox{0.85\textwidth}{\small \textbf{Figure~\thefigure:} The seven-stage analysis pipeline, run end to end by a single orchestrating entry point. Each stage is a separate, inspectable step, so intermediate outputs can be validated independently before being passed downstream.}
+\end{center}
+
+This thesis adopts a structured end-to-end pipeline that transforms raw patient- and staffing-level records into a series of staffing-relevant forecasts, with all stages executed through a single entry point. The workflow proceeds through the following stages:
+
+\begin{enumerate}
+  \item \textbf{Staffing backfill} -- reconstruct a continuous daily staffing series for 2014--2024 from a limited window of real rota data (Section~\ref{sec:data-collection-preprocessing}).
+  \item \textbf{Data merging} -- integrate the patient-level attendance dataset with the reconstructed staffing series (Section~\ref{sec:data-collection-preprocessing}).
+  \item \textbf{Feature engineering} -- reconstruct hourly ED occupancy from patient arrival and departure timestamps using a sweep-line algorithm; derive admission-load and trolley-boarding indicators; and independently compute hourly arrival counts and concurrent patient census for each triage level by applying the same sweep-line logic to each acuity category (Section~\ref{sec:feature-engineering-occupancy}).
+  \item \textbf{Preprocessing} -- clean the merged dataset, validate internal consistency (staffing-merge accuracy, time-bin labelling), engineer temporal features, and log-transform skewed targets.
+  \item \textbf{Exploratory data analysis} -- characterise the raw, generated, and merged datasets (reported in Chapter 4).
+  \item \textbf{Modelling} -- develop the secondary time-to-triage/time-to-clinician (TTC/TTT) models alongside a family of models addressing the primary occupancy forecasting task. A context-only baseline model is trained initially and, following evaluation, extended into a primary model incorporating lagged and rolling occupancy history. Additional experiments include a sparse (Lasso) model evaluated on both feature sets together with a feature-selected variant, robustness analyses using a COVID-19 subset and a post-COVID recovery subset, a comparison of alternative training windows, and a hyperparameter sweep to construct a Rashomon set (Sections~\ref{sec:model-selection}--\ref{sec:hyperparameter-sweep-rashomon}).
+  \item \textbf{Triage-stratified extension} -- repeat the occupancy forecasting approach independently for the concurrent census of each triage level, then combine the resulting triage-specific forecasts with a published clinical guideline to compare estimated staffing requirements against observed staffing levels (Sections~\ref{sec:triage-stratified-census}--\ref{sec:staffing-gap-analysis}).
+\end{enumerate}
 
 This mirrors the actual pipeline, agreed with the supervisor as the approved order of work: each stage is a separate, inspectable step, so intermediate outputs (the backfilled staffing series, the merged dataset, the hourly occupancy series) can be validated independently before being passed downstream. This matters because two of the three data sources -- the patient dataset and most of the staffing series -- are constructed rather than directly observed, as described below.
 
-One decision affects every stage from Section~\ref{sec:feature-engineering-occupancy} onward: partway through the project the patient-level dataset was consolidated onto a single version carrying \texttt{TriageCategory} (Manchester Triage System category, 1--5) -- a supervisor decision to use one dataset rather than maintain two parallel pipelines. Electronic triage capture at UHL only began in 2017, so \texttt{TriageCategory} is missing for effectively all of 2014--2016; rather than dropping or imputing these rows, they are bucketed into an explicit \texttt{UNKNOWN} level (Section~\ref{sec:feature-engineering-occupancy}), keeping the gap visible rather than silently absorbed.
+A key dataset-level decision influenced all subsequent stages from Section~\ref{sec:feature-engineering-occupancy} onward. During the project, the patient-level dataset was consolidated into a single version containing a \texttt{TriageCategory} field, which records the patient's Manchester Triage System category (1--5) for each attendance. Since electronic triage capture at UHL commenced only in 2017, the \texttt{TriageCategory} field is absent for nearly all records from 2014 to 2016. Instead of excluding these records or imputing categories, they were retained and assigned to an explicit \texttt{UNKNOWN} category (Section~\ref{sec:feature-engineering-occupancy}). This approach ensures that the data gap remains visible in all downstream features and models, rather than being inadvertently incorporated into aggregate totals.
 
 \section{Data Collection and Preprocessing}
 \label{sec:data-collection-preprocessing}
@@ -68,6 +110,25 @@ To make the full patient history usable, a second staffing series is built by ex
 
 \begin{enumerate}
   \item \textbf{Day-of-week baseline.} For each weekday, the mean \texttt{unique\_staff\_working} is computed across the real Jul 2024--Jan 2025 rota data, giving seven baseline values representative of current (2024) staffing. Averaging is done \textit{within} each weekday rather than across the whole window because UHL staffing follows a weekly rostering cycle (weekend cover is deliberately lighter than midweek), so a single overall mean would erase that pattern; averaging \textit{across} the roughly 26 observations of each weekday, rather than using individual daily values, treats the systematic weekly cycle as signal and the remaining day-to-day fluctuation as noise not worth carrying into an eleven-year extrapolation.
+
+\begin{table}[h!]
+\centering
+\caption{Day-of-week staffing baseline, computed from the real rota window (Jul 2024--Jan 2025).}
+\label{tab:dow-baseline}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Day} & \texttt{unique\_staff\_working} & \texttt{staff\_hours} & \texttt{avg\_concurrent} \\
+\midrule
+Monday & 13.69 & 109.54 & 4.56 \\
+Tuesday & 12.65 & 101.23 & 4.22 \\
+Wednesday & 12.15 & 97.23 & 4.05 \\
+Thursday & 12.58 & 100.62 & 4.19 \\
+Friday & 11.73 & 93.85 & 3.91 \\
+Saturday & 6.00 & 72.00 & 3.00 \\
+Sunday & 6.00 & 72.00 & 3.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
   \textbf{Mathematical interpretation.} For weekday $d$, the baseline is
   \begin{equation}
@@ -299,7 +360,7 @@ A gradient-boosted tree model is used rather than deep learning, informed by \ci
 \subsection{Sparse-model comparison: Lasso regression}
 \label{subsec:sparse-lasso-comparison}
 
-Following a supervisor request to reconcile the interpretable-modelling argument in Chapter~\ref{chap:literature-review} (Section~\ref{sec:interpretable-modelling-operational-systems}) with the tree ensembles used for accuracy, a Lasso-regularised linear regression is added as a third model family, trained on both the primary (Section~\ref{subsec:primary-model-lagged-rolling}) and baseline (Section~\ref{subsec:baseline-model-context}) feature sets on the identical PRIMARY split. Lasso's L1 penalty is scale-sensitive, so features are standardised (fit on train only, no-leakage) before fitting; the penalty (alpha) is swept on a log-spaced grid (0.0003--10.0) and selected by validation R\textsuperscript{2}, mirroring the tree models' early stopping.
+A Lasso-regularised linear regression is added as a third model family, reconciling the interpretable-modelling argument in Chapter~\ref{chap:literature-review} (Section~\ref{sec:interpretable-modelling-operational-systems}) with the tree ensembles used for accuracy. It is trained on both the primary (Section~\ref{subsec:primary-model-lagged-rolling}) and baseline (Section~\ref{subsec:baseline-model-context}) feature sets on the identical PRIMARY split. Lasso's L1 penalty is scale-sensitive, so features are standardised (fit on train only, no-leakage) before fitting; the penalty (alpha) is swept on a log-spaced grid (0.0003--10.0) and selected by validation R\textsuperscript{2}, mirroring the tree models' early stopping.
 
 Formally, Lasso fits $\hat{y}_{t+1} = \mathbf{w}^\top \tilde{\mathbf{x}} + b$ -- the same functional form as Equation~\ref{eq:baseline-model} or~\ref{eq:primary-model}, depending on the feature set -- with $(\mathbf{w}, b)$ selected by
 \begin{equation}
@@ -353,11 +414,11 @@ The final stage translates the triage-stratified census forecasts (Section~\ref{
 
 \textbf{Guideline.} The Department of Health's EMEWS National Clinical Guideline No.\ 18 \citep{doh2018} specifies a minimum post-triage nursing review frequency by Manchester Triage System category: every 10 minutes for triage 2, hourly for triage 3, every 2 hours for triage 4 (triage 1 gets continuous 1:1 care and triage 5 no routine review, so both are excluded). Used exactly as published, these convert to reviews-per-hour of 6.0, 1.0, and 0.5 respectively.
 
-\textbf{Required reviews.} For every hour of the 2024 test year, the \textit{predicted} concurrent census for triage levels 2--4 (Section~\ref{sec:triage-stratified-census}, the model's own forecast rather than known history, keeping this forward-looking) is multiplied by its guideline frequency and summed, giving required reviews/hour. This is compared against \texttt{avg\_concurrent} -- real staffing where the ROTA window covers 2024 (Section~\ref{sec:data-collection-preprocessing}), backfilled otherwise -- as a reviews-per-staff-member ratio, reported as an illustrative workload indicator (since \texttt{avg\_concurrent} counts all ED staff, not nursing specifically). A validation step re-runs the same calculation on the \textit{actual} census, to quantify how much using the forecast instead of ground truth moves the headline figure.
+\textbf{Required reviews.} For every hour of the 2024 test year, the \textit{predicted} concurrent census for triage levels 2--4 (Section~\ref{sec:triage-stratified-census}, the model's own forecast rather than known history, keeping this forward-looking) is multiplied by its guideline frequency and summed, giving required reviews/hour. A validation step re-runs the same calculation on the \textit{actual} census, to quantify how much using the forecast instead of ground truth moves the headline figure.
 
-\textbf{Nurse-FTE sensitivity.} Converting required reviews into a literal nurse count needs the average review duration, which EMEWS does not publish (a Phase 2 note says it was measured, but not disclosed). Rather than assume one unstated value, required nurses are computed across a labelled range (5, 10, 15, and 20 minutes per review), each figure explicitly tagged with its assumption -- keeping to the same "don't fabricate placeholder values" discipline used elsewhere: a sensitivity range, not a single number presented as fact.
+\textbf{Nurse-FTE sensitivity.} Converting required reviews into a literal nurse count needs the average review duration, which EMEWS does not publish (a Phase 2 note says it was measured, but not disclosed). Rather than assume one unstated value, required nurses are computed across a labelled range (5 and 10 minutes per review), each figure explicitly tagged with its assumption -- keeping to a ``don't fabricate placeholder values'' discipline: a sensitivity range, not a single number presented as fact.
 
-\textbf{Feasibility assessment.} This range reduces to a feasibility check: an hour is infeasible if its required-nurse figure exceeds \texttt{avg\_concurrent} -- i.e. even reassigning every ED staff member would not meet the guideline. This is summarised as the proportion of infeasible hours and mean shortfall (required minus actual, floored at zero) per assumed duration, reported separately for the real-rota and backfilled portions of the year (Section~\ref{sec:data-collection-preprocessing}). Since \texttt{avg\_concurrent} is not nursing-specific, widespread infeasibility should be read against total on-duty capacity, not nursing establishment specifically.
+\textbf{No staffing comparison.} An earlier version of this analysis compared the required-nurse figures above against \texttt{avg\_concurrent} as a feasibility check, reported separately for the real-rota and backfilled portions of the year. This was removed: \texttt{avg\_concurrent} is a clinician headcount, not a nursing-specific one, so it was not a like-for-like benchmark for nursing review workload, and no nursing-specific staffing figure exists anywhere in this project's data. The required-reviews and nurse-FTE figures (Section~\ref{sec:staffing-gap-results}) are therefore reported as a guideline-implied workload on their own terms, not as a gap or shortfall against actual staffing.
 
 This also assumes each patient's Manchester Triage System category is fixed for their attendance -- the same assumption made by the triage-stratified census model (Section~\ref{sec:triage-stratified-census}) -- since the data records only the initial assessment, with no re-triage field. This is a data-availability constraint, stated here as a limitation.
 

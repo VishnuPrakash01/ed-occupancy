@@ -11,17 +11,11 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import mean_absolute_error, r2_score
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.ensemble import RandomForestRegressor
 
 # TTT&TTC_models/randomforest_model.py - Random Forest for TTC/TTT (raw +
 # log-transformed) on the raw patient dataset (with TriageCategory).
-# TTC/TTT prediction is a separate task from model/baseline/ (the
-# no-lag-feature occupancy model), so this folder is named TTT&TTC_models/
-# to avoid the two "baseline" names colliding.
-#
-# TriageCategory (and its "UNKNOWN" pre-2017 bucket, label-encoded in
-# preprocessing.py) is picked up as a feature automatically -
 # feature_columns is every column except the excluded target/date ones.
 
 plot_dir = project_root / "plots" / "model" / "TTT&TTC_models" / "randomforest"
@@ -63,12 +57,14 @@ def run_random_forest_analysis(df, target, drop_columns=None):
 
     y_pred = model.predict(X_test)
     mae = mean_absolute_error(y_test, y_pred)
+    rmse = mean_squared_error(y_test, y_pred) ** 0.5
     r2 = r2_score(y_test, y_pred)
     print("\nModel Performance")
     print(f"MAE: {mae:.4f}")
+    print(f"RMSE: {rmse:.4f}")
     print(f"R² Score: {r2:.4f}")
 
-    model_results.append({"Target": target, "Model": "Random Forest", "MAE": round(mae, 4), "R2 Score": round(r2, 4)})
+    model_results.append({"Target": target, "Model": "Random Forest", "MAE": round(mae, 4), "RMSE": round(rmse, 4), "R2 Score": round(r2, 4)})
 
     feature_importance = pd.DataFrame({
         "Feature": X.columns,

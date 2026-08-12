@@ -43,6 +43,65 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = PROJECT_ROOT / "model"
 EDA_PLOTS_DIR = PROJECT_ROOT / "plots" / "eda"
 LOGS_DIR = PROJECT_ROOT / "logs"
+DATA_DIR = PROJECT_ROOT / "data"
+
+# ---------------------------------------------------------------------------
+# Data bootstrap (public deployment only)
+# ---------------------------------------------------------------------------
+# data/ is intentionally NOT committed to this repo (~1.2GB, several files
+# over GitHub's 100MB limit, and not ours to redistribute publicly - see
+# .gitignore and the README's "Data" section). Locally, data/ already exists
+# from running the pipeline, so this is a no-op. On a public deployment
+# (e.g. Streamlit Community Cloud), data/ won't exist yet - this downloads a
+# private zip archive from Google Drive on first run, using a Streamlit
+# secret so the dataset itself never touches git history or the public repo.
+#
+# Setup (see README "Publishing the dashboard" for the full walkthrough):
+#   1. Zip your local data/ folder, upload it to Google Drive, share it as
+#      "Anyone with the link -> Viewer".
+#   2. Copy the file ID out of the share link
+#      (drive.google.com/file/d/<FILE_ID>/view).
+#   3. In Streamlit Cloud: App settings -> Secrets, add:
+#          gdrive_data_file_id = "<FILE_ID>"
+#      Never commit this ID (or the archive) to git.
+def _ensure_data_present() -> None:
+    if DATA_DIR.exists() and any(DATA_DIR.iterdir()):
+        return  # local dev, or already bootstrapped this session
+
+    try:
+        file_id = st.secrets.get("gdrive_data_file_id", "")
+    except Exception:
+        file_id = ""
+
+    if not file_id:
+        st.warning(
+            "`data/` isn't present and no `gdrive_data_file_id` secret is configured, "
+            "so the Model Runner (and anything reading data/) won't work here. "
+            "The EDA Explorer view still works from the committed plots/ folder. "
+            "See the README's 'Publishing the dashboard' section to enable this."
+        )
+        return
+
+    try:
+        import gdown
+    except ImportError:
+        st.error("`gdown` isn't installed - add it to requirements.txt to enable data bootstrap.")
+        return
+
+    import tempfile
+    import zipfile
+
+    with st.spinner("First run on this deployment: downloading dataset from Google Drive (one-time, may take a few minutes)..."):
+        tmp_zip = Path(tempfile.gettempdir()) / "ed_occupancy_data.zip"
+        gdown.download(id=file_id, output=str(tmp_zip), quiet=False)
+        with zipfile.ZipFile(tmp_zip, "r") as zf:
+            zf.extractall(PROJECT_ROOT)
+        tmp_zip.unlink(missing_ok=True)
+    st.success("Dataset downloaded - reloading.")
+    st.rerun()
+
+
+_ensure_data_present()
 
 # ---------------------------------------------------------------------------
 # EDA categories -> plots/eda/<folder> (matches eda_scripts in src/main.py;
@@ -123,7 +182,7 @@ MODEL_CATEGORIES = {
     "Staffing Gap (Phase 2 staff-allocation)": {
         "folder": "staffing_gap",
         "scripts": [
-            ("staffing_gap.py", "Required post-triage nursing reviews vs actual staffing, test year 2024 - needs Triage-Stratified Occupancy to have run first"),
+            ("staffing_gap.py", "Required post-triage nursing review workload (EMEWS guideline x predicted census), test year 2024 - no staffing comparison - needs Triage-Stratified Occupancy to have run first"),
         ],
     },
 }

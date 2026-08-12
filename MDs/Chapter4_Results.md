@@ -1,12 +1,12 @@
 # Chapter 4 — Results
 
-This chapter reports the outcomes of the pipeline described in Chapter 3, following the same order: exploratory data analysis of the raw, generated, and merged datasets, the secondary TTC/TTT models, the context-only baseline and the primary lagged/rolling occupancy model, the Lasso sparse-model comparison, the three robustness splits, the hyperparameter sweep and Rashomon-set analysis, the triage-stratified concurrent census, and finally the EMEWS staffing-gap analysis. All figures below are taken directly from a single, complete pipeline run (32 steps, PRIMARY split trained on 2014–2022, validated on 2023, tested on 2024 unless stated otherwise) rather than recomputed or estimated, so that every number reported here can be traced back to a specific model artefact.
+This chapter presents the results of the pipeline described in Chapter 3, following the same structure. The analysis covers exploratory data analysis of the raw, generated, and merged datasets; evaluation of secondary TTC/TTT models; assessment of the context-only baseline and the primary lagged or rolling occupancy model; comparison of Lasso sparse models; analysis of three robustness splits; a hyperparameter sweep and Rashomon-set analysis; triage-stratified concurrent census; and the EMEWS staffing gap analysis. All figures are from a single, complete pipeline run with 32 steps. The PRIMARY split is trained on 2014–2022, validated on 2023, and tested on 2024 unless otherwise noted.
 
 ## 4.1 Exploratory Data Analysis: Characterising the Raw, Generated, and Merged Datasets
 
-Before any model is trained, the three datasets underpinning this thesis — the raw patient-level attendances, the real and backfilled staffing series, and the merged hourly dataset produced from them (Chapter 3) — are characterised directly. All figures below are computed from the same pipeline run as the rest of this chapter: the raw patient dataset (777,176 rows), the real rota extract (182 days), the backfilled staffing series (4,018 days), and the processed merged/hourly outputs from preprocessing and feature engineering.
+Before model training, the three core datasets—the raw patient-level attendances, the real and backfilled staffing series, and the merged hourly dataset described in Chapter 3—are directly characterised. All figures below are based on the same pipeline run as the rest of this chapter, using the raw patient dataset (777,176 rows), the real rota extract (182 days), the backfilled staffing series (4,018 days), and the processed merged/hourly outputs from preprocessing and feature engineering.
 
-**Raw patient-level attendance data.** The 777,176 attendance records span 1 January 2014 to 31 December 2024, rising from 58,267 attendances in 2014 to 86,752 in 2024 — a 48.9% increase, and close to the 87,194 UHL presentations HIQA reports for 2024 (Chapter 1), a reassuring sign that the synthetic dataset reproduces real attendance volumes rather than an arbitrary growth trend. `TTC_minutes` and `TTT_minutes` are both heavily right-skewed (mean 147.5 vs median 82.1 minutes for TTC; mean 17.9 vs median 6.0 minutes for TTT), which is why both are log-transformed in Section 3.1.4 before modelling. `HoursinEd` shows extreme outliers (max 88,588 hours against a median of 5.3), with 7.79% of rows exceeding the 48-hour cap applied in feature engineering (Section 3.2) and treated as a synthetic-data artefact rather than genuine extreme stays.
+**Raw patient-level attendance data.** The 777,176 attendance records span 1 January 2014 to 31 December 2024, increasing from 58,267 attendances in 2014 to 86,752 in 2024—a 48.9% rise, closely matching the 87,194 UHL presentations reported by HIQA for 2024 (Chapter 1). This alignment indicates that the synthetic dataset accurately reflects real attendance volumes. Both `TTC_minutes` and `TTT_minutes` are heavily right-skewed (mean 147.5 vs median 82.1 minutes for TTC; mean 17.9 vs median 6.0 minutes for TTT), which is why both are log-transformed in Section 3.1.4 before modelling. `HoursinEd` contains extreme outliers (maximum 88,588 hours, median 5.3), with 7.79% of rows exceeding the 48-hour cap applied during feature engineering (Section 3.2). These are considered synthetic-data artefacts rather than genuine extreme stays.
 
 | Field | Summary |
 |---|---|
@@ -19,30 +19,46 @@ Before any model is trained, the three datasets underpinning this thesis — the
 | TTT_minutes | mean 17.9, median 6.0, std 127.0, max 80,828 |
 | HoursinEd | median 5.3h; 7.79% exceed the 48h cap |
 
+![Annual attendance counts, 2014-2024, raw patient-level dataset.](../plots/eda/new_raw_patient_data/00_patients_per_year.png)
+
 `TriageCategory` (the field bucketed into `UNKNOWN` pre-2017, Chapter 3) splits as triage 3 = 54.13%, triage 2 = 16.52%, triage 4 = 5.96%, triage 5 = 0.40%, triage 1 = 0.19%, and missing/`UNKNOWN` = 22.82% — the last figure confirming the pre-2017 electronic-capture gap described in Chapter 3 rather than random missingness (missingness by year is 100% for 2014--2015, 91.8% for 2016, then effectively 0% from 2017 onward). Missingness is otherwise concentrated in `EdLocationName_token` (43.68%), `PresentingComplaint_base` (26.24%), and `EdLocationName_base` (22.76%); `TTC_minutes` is missing for only 0.01% of rows. The three most common presenting complaints are UNWELL ADULT (139,716), INJURY (86,002), and ABDOMINAL PAIN (50,921); the three busiest ED zones are ZONE A (218,783 records), PAEDS (117,998), and TRIAGE (57,167).
 
-**Real and backfilled staffing data.** The real rota extract covers 182 days (8 July 2024 -- 5 January 2025), with `unique_staff_working` ranging from 6 to 16 (mean 10.69, std 3.08) — the day-of-week baseline computed from this window (Section 3.1.2) is therefore built from a genuinely variable, not flat, staffing pattern. The backfilled series extends this to all 4,018 days of 2014--2024; its annual mean `unique_staff_working` rises smoothly from 9.15 (2014) to 10.87 (2024), consistent by construction with the 1.6%-per-year compounding growth rate applied (Section 3.1.2) — this is a direct check that the decay factor was implemented correctly, not independent evidence about historical staffing levels.
+![TriageCategory distribution, raw patient-level dataset (including the pre-2017 UNKNOWN bucket).](../plots/eda/new_raw_patient_data/11_triage_category_distribution.png)
 
-**Merge diagnostics.** The two merge-quality checks described in Chapter 3 both reproduce their stated figures on this run: the direct (first-attempt) merge leaves 94.46% of patient rows without real staffing data (only 43,047 of 777,176 rows, 5.54%, fall inside the real rota window), and the backfill-validation check on the 177-day real/backfilled overlap gives a 67.8% exact match rate on `avg_concurrent` (mean absolute difference 0.115, median 0.0) — both matching the figures already reported in Chapter 3 and confirming this EDA pass and the modelling pipeline are looking at the same underlying data. The `time_bin_mismatch` flag (Section 3.1.4) is 0.0% on this dataset version, meaning the raw `time_bin` label and the hour-derived `expected_time_bin` agree on every row for the current student-supplied dataset.
+![Top 15 presenting complaints, raw patient-level dataset.](../plots/eda/new_raw_patient_data/07_presenting_complaints.png)
 
-**Merged hourly occupancy dataset.** The reconstructed hourly series (Section 3.2) contains 96,473 hourly rows with a mean occupancy (`patients_present`) of 84.8 patients (median 75, std 40.4, range 0--220), corresponding to a mean `occupancy_rate_pct` of 148.8% of the 57-bed capacity figure (median 131.6%, max 386.0%) — a first, purely descriptive confirmation of the chronic overcrowding already documented from HIQA data in Chapter 1. By triage level, mean concurrent census is highest for triage 3 (35.7) and triage 2 (13.5), and lowest for triage 1 (0.14) and triage 5 (0.26) — the same ordering that later determines which triage-level models are easiest to forecast (Section 4.8). Correlations among the hourly features are informative for interpreting the baseline model's feature importances in Section 4.3: `patients_present` correlates only weakly with `avg_concurrent` (Pearson r = 0.008) and with `admission_load_ratio` (r = 0.161), while `avg_concurrent` and `admission_load_ratio` correlate more strongly with each other (r = 0.369) — occupancy and same-hour staffing are essentially uncorrelated in this data, consistent with staffing being rostered in advance of, rather than reactively to, occupancy, and with the baseline model (Section 4.3) assigning `avg_concurrent` comparatively little importance relative to arrival and admission-load features.
+**Patient attendances by year.** Annual attendance counts (see figure above) rise from 58,267 in 2014 to 86,752 in 2024, with a visible dip to 65,663 in 2020 coinciding with the COVID-19 pandemic, before recovering to 73,741 in 2021 and climbing steadily through 2022–2024 (79,124, 79,538, 86,752). This year-on-year trend underlies the 48.9% growth figure reported above, and the 2020 dip is consistent with the reduced ED attendances widely reported across Irish hospitals during the initial pandemic period rather than a data artefact.
 
-One data-quality observation worth flagging as a limitation: mean annual occupancy is markedly higher in 2015 (149.0) and 2016 (157.7) than in any surrounding year (2014: 53.2; 2017: 61.3; 2018--2024 range 47.9--92.1). Because `TriageCategory` is entirely missing for 2014--2015 and 91.8% missing for 2016 (above), this period is also where the `UNKNOWN`-triage bucket is largest, and the elevated occupancy figures should be read as a possible artefact of the synthetic data generation process for these early years rather than a genuine historical spike — a caveat consistent with the pre-2017 data-availability limitation already noted in Chapter 3, and one that does not affect the PRIMARY split's 2023/2024 validation/test years.
+![Backfilled staffing series: annual mean unique_staff_working, 2014-2024, showing the 1.6%-per-year compounding growth applied backward from the 2024 real-rota baseline.](../plots/eda/backfilled_staffing/02_decay_trend_by_year.png)
+
+**Merge diagnostics.** The two merge-quality checks described in Chapter 3 are reproduced in this run: the direct (first-attempt) merge leaves 94.46% of patient rows without real staffing data (only 43,047 of 777,176 rows, 5.54%, fall within the real rota window), and the backfill-validation check on the 177-day real/backfilled overlap yields a 67.8% exact match rate on `avg_concurrent` (mean absolute difference 0.115, median 0.0). Both results match the figures reported in Chapter 3, confirming that this EDA and the modelling pipeline use the same underlying data. The `time_bin_mismatch` flag (Section 3.1.4) is 0.0% for this dataset version, indicating that the raw `time_bin` label and the hour-derived `expected_time_bin` agree for every row in the current student-supplied dataset.
+
+![Backfill-validation overlay: real vs backfilled avg_concurrent over the 177-day real/backfilled overlap window.](../plots/eda/backfilled_staffing/03_backfill_validation_overlay.png)
+
+**Merged hourly occupancy dataset.** The reconstructed hourly series (Section 3.2) contains 96,473 rows, with a mean occupancy (`patients_present`) of 84.8 (median 75, range 0–220), or 148.8% of the 57-bed capacity (median 131.6%, max 386.0%). This confirms the chronic overcrowding documented from HIQA data in Chapter 1. Mean concurrent census is highest for triage 3 (35.7) and triage 2 (13.5), and lowest for triage 1 (0.14) and triage 5 (0.26), which later determines forecast difficulty by level (Section 4.8). `patients_present` correlates weakly with `avg_concurrent` (r = 0.008) and `admission_load_ratio` (r = 0.161), while the latter two correlate more strongly with each other (r = 0.369). Occupancy and same-hour staffing are essentially uncorrelated, consistent with staffing being rostered in advance rather than reactively, and with the baseline model (Section 4.3) weighting `avg_concurrent` lightly relative to arrival and admission-load features.
+
+![Distribution of hourly patients_present and occupancy_rate_pct, merged hourly dataset.](../plots/eda/occupancy/01_occupancy_distributions.png)
+
+![Correlation matrix of hourly features, merged hourly dataset.](../plots/eda/occupancy/11_correlation_matrix.png)
+
+One data-quality limitation should be noted: mean annual occupancy is significantly higher in 2015 (149.0) and 2016 (157.7) than in surrounding years (2014: 53.2; 2017: 61.3; 2018–2024 range 47.9–92.1). Because `TriageCategory` is entirely missing for 2014–2015 and 91.8% missing for 2016, this period also has the largest `UNKNOWN`-triage bucket. The elevated occupancy figures likely reflect an artifact of the synthetic data generation process for these early years, rather than a genuine historical spike. This caveat is consistent with the pre-2017 data-availability limitation noted in Chapter 3 and does not affect the PRIMARY split's 2023/2024 validation and test years.
+
+*For a more comprehensive set of exploratory plots across all pipeline stages, refer to the accompanying interactive dashboard (`dashboard/app.py`), which allows users to browse each EDA script's plots on demand.*
 
 ## 4.2 Secondary Models: TTC/TTT Prediction
 
 XGBoost and Random Forest were each trained on four targets — `TTC_minutes`, `TTT_minutes`, and their log-transformed counterparts — using the conventional random 80/20 split described in Section 3.3.1.
 
-| Target | Model | MAE | R² |
-|---|---|---|---|
-| TTC_minutes | XGBoost | 99.07 | 0.3036 |
-| TTC_minutes | Random Forest | 101.75 | 0.2667 |
-| TTT_minutes | XGBoost | 15.49 | 0.0050 |
-| TTT_minutes | Random Forest | 15.69 | 0.0015 |
-| log_TTC_minutes | XGBoost | 1.08 | 0.2335 |
-| log_TTC_minutes | Random Forest | 1.10 | 0.2123 |
-| log_TTT_minutes | XGBoost | 0.85 | 0.3206 |
-| log_TTT_minutes | Random Forest | 0.86 | 0.3148 |
+| Target | Model | MAE | RMSE | R² |
+|---|---|---|---|---|
+| TTC_minutes | XGBoost | 99.07 | 149.65 | 0.3036 |
+| TTC_minutes | Random Forest | 101.75 | 153.57 | 0.2667 |
+| TTT_minutes | XGBoost | 15.49 | 230.86 | 0.0050 |
+| TTT_minutes | Random Forest | 15.69 | 231.26 | 0.0015 |
+| log_TTC_minutes | XGBoost | 1.08 | 1.42 | 0.2335 |
+| log_TTC_minutes | Random Forest | 1.10 | 1.44 | 0.2123 |
+| log_TTT_minutes | XGBoost | 0.85 | 1.06 | 0.3206 |
+| log_TTT_minutes | Random Forest | 0.86 | 1.06 | 0.3148 |
 
 Both models explain a meaningful share of TTC variance (R² 0.21–0.30) but almost none of TTT variance (R² ≤ 0.005), an asymmetry that repeats across both raw and log-transformed targets and both model families. `TriageCategory` is consistently the single most important feature for every TTC target (XGBoost importance 0.194 on the raw scale, 0.421 log-transformed) and dominates log_TTT_minutes even more strongly (0.822), yet TTT itself remains almost entirely unexplained by any feature set tested regardless of the log transform. This is consistent with TTT being driven by operational factors not captured in the current feature set — the record contains no queue-position or concurrent-staffing-at-triage variable, which is precisely the gap the occupancy-based approach in the rest of this thesis is designed to address instead of relying on patient-level features alone.
 
@@ -80,8 +96,13 @@ Extending the baseline with nine lag/rolling features (25 features total, Sectio
 | Random Forest | Train | 3.54 | 4.55 | 0.9891 |
 | Random Forest | Val | 4.68 | 5.99 | 0.9053 |
 | Random Forest | Test | 4.94 | 6.28 | 0.9147 |
+| Lasso (α=0.01) | Train | 4.65 | 5.93 | 0.9814 |
+| Lasso (α=0.01) | Val | 4.90 | 6.19 | 0.8987 |
+| Lasso (α=0.01) | Test | 5.20 | 6.56 | 0.9069 |
 
-Adding recent-occupancy history produces a large jump in test-set accuracy for both model families — Test R² rises from 0.4918→0.9131 (XGBoost, +0.4213) and 0.4923→0.9147 (Random Forest, +0.4224) — confirming that recent occupancy history, not context alone, is the dominant source of predictive signal for this task, consistent with the ablation logic set out in Section 3.3.3. XGBoost's feature importance is concentrated almost entirely in `lag_2h` (0.504) and `lag_1h` (0.322), which together account for over 82% of total importance; `roll_mean_24h`, `roll_mean_4h`, and `lag_168h` contribute a further 12% combined, and every context feature from the baseline (arrivals, staffing, admission load, calendar) drops to a combined importance under 3%. Random Forest concentrates even more heavily on a single feature, `lag_1h` (0.970), with every other feature — including all other lag/rolling terms — contributing under 2% each.
+![XGBoost primary model: actual vs predicted (t+1h) hourly patients_present, first 30 days of the 2024 test set.](../plots/primary_models/occupancy/xgboost/actual_vs_predicted_30d.png)
+
+Adding recent-occupancy history produces a large jump in test-set accuracy for all three model families — Test R² rises from 0.4918→0.9131 (XGBoost, +0.4213), 0.4923→0.9147 (Random Forest, +0.4224), and 0.1043→0.9069 (Lasso, +0.8026, full results in Section 4.5) — confirming that recent occupancy history, not context alone, is the dominant source of predictive signal for this task, consistent with the ablation logic set out in Section 3.3.3. Lasso's jump is the largest of the three in absolute R² terms, precisely because its baseline (context-only) starting point was so much weaker (Section 4.3); its test-set accuracy still trails both tree ensembles once lag/rolling features are added. XGBoost's feature importance is concentrated almost entirely in `lag_2h` (0.504) and `lag_1h` (0.322), which together account for over 82% of total importance; `roll_mean_24h`, `roll_mean_4h`, and `lag_168h` contribute a further 12% combined, and every context feature from the baseline (arrivals, staffing, admission load, calendar) drops to a combined importance under 3%. Random Forest concentrates even more heavily on a single feature, `lag_1h` (0.970), with every other feature — including all other lag/rolling terms — contributing under 2% each.
 
 This importance concentration is itself informative: once the model is given the most recent one or two hours of occupancy, essentially all of the remaining features (including the triage-level arrival counts and admission-load ratio that dominated the baseline) become close to redundant for a one-hour-ahead forecast. Section 4.6 examines whether this pattern — and the accuracy it produces — holds up outside the comparatively stable PRIMARY split.
 
@@ -98,6 +119,8 @@ On the same 25-feature PRIMARY split (Section 3.3.4), the alpha sweep selected �
 Sparsity: 23 of 25 features retain nonzero coefficients at the selected alpha (92%) — essentially the full feature set. Lasso's test-set accuracy (R² 0.9069) sits close to, but measurably below, both tree ensembles (XGBoost 0.9131, Random Forest 0.9147): a gap of roughly 0.006–0.008 R², small enough that a linear model captures nearly all of the same predictive signal, but real enough that some of it is genuinely nonlinear.
 
 The largest standardised coefficients are `lag_1h` (39.39), `roll_mean_24h` (13.65), `lag_4h` (−4.78), `arrivals` (3.44), `lag_8h` (−2.72), `lag_24h` (−2.27), and `lag_168h` (2.25) — the same lag/rolling features that dominate the tree ensembles' importance rankings also dominate Lasso's coefficients, a reassuring cross-model agreement on which features actually matter. `lag_168h` (same hour, one week earlier) ranks seventh by coefficient magnitude despite `week_of_year` being available to the model as a direct seasonality feature, addressing the question raised in Section 3.3.3's calendar-features discussion directly: if `lag_168h`'s importance were merely proxying for annual seasonality, adding `week_of_year` should have suppressed it, and it did not — `lag_168h` retains a real, if modest, contribution consistent with a genuine weekly demand cycle rather than a seasonality artefact.
+
+![Lasso standardised coefficients (alpha=0.01), 23/25 nonzero, t+1h occupancy prediction.](../plots/primary_models/lasso/coefficients.png)
 
 Comparing this against the context-only Lasso from Section 4.3 (Test R² 0.1043) shows that losing lag/rolling history costs Lasso roughly 0.80 R² (0.9069→0.1043) — a far larger penalty than either tree ensemble pays for the same feature restriction (≈0.42 R², Section 4.3 vs 4.4), suggesting that a meaningful share of what the tree models extract from context alone (Section 4.3) is nonlinear interaction structure that a linear model cannot recover, independent of whether recent occupancy history is available.
 
@@ -184,35 +207,23 @@ Triage levels 2 and 3 — the highest-volume acuity categories (mean concurrent 
 
 **Validation of the predicted-census approach.** Comparing the total required-reviews-per-hour figure computed from the model's own one-hour-ahead predicted census (Section 3.6) against the same calculation using the actual historical census gives a mean absolute error of 16.38 reviews/hour — 7.2% of the actual-based mean of 227.17 reviews/hour — with a correlation of 0.944 between the two series. This is consistent with the per-level Test R² values in Section 4.8 (triage 2: 0.861, triage 3: 0.888, triage 4: 0.670) and confirms that driving the staffing-gap calculation from genuine forecasts, rather than known history, does not materially change the headline figures that follow.
 
-**Required reviews vs actual staffing.**
+**Required reviews.**
 
-| Segment | Hours | Mean required reviews/hr | Mean actual staff | Mean reviews/staff | Max reviews/staff |
-|---|---|---|---|---|---|
-| Full 2024 test year | 8,784 | 228.77 | 3.91 | 59.61 | 126.50 |
-| Real rota staffing (Jul–Dec 2024) | 4,248 | 235.68 | 3.91 | 61.46 | 126.50 |
-| Backfilled staffing (Jan–Jun 2024) | 4,536 | 222.29 | 3.90 | 57.88 | 118.25 |
+| Segment | Hours | Mean required reviews/hr | Max required reviews/hr |
+|---|---|---|---|
+| Full 2024 test year | 8,784 | 228.77 | 411.60 |
 
-By triage level, mean required reviews/hour: triage 2 = 174.4, triage 3 = 53.1, triage 4 = 1.3 — triage 2's 10-minute review frequency dominates total required workload despite triage 3 carrying the larger raw concurrent census, since review frequency (set by the guideline) rather than census size is the primary driver here.
+By triage level, mean required reviews/hour: triage 2 = 174.4, triage 3 = 53.1, triage 4 = 1.3 — triage 2's 10-minute review frequency dominates total required workload despite triage 3 carrying the larger raw concurrent census, since review frequency (set by the guideline) rather than census size is the primary driver here. Triage 1 and triage 5 are excluded from this calculation per the guideline (triage 1 receives 1:1 resuscitation care; triage 5 has no routine review requirement).
 
-**Nurse-FTE sensitivity** (required nurses = required reviews/hour × assumed minutes-per-review ÷ 60, swept across four assumed durations since the EMEWS guideline itself does not publish one):
+**Nurse-FTE sensitivity** (required nurses = required reviews/hour × assumed minutes-per-review ÷ 60, swept across two assumed durations — 5 and 10 minutes per review — since the EMEWS guideline \citep{doh2018} identifies that a review-duration figure was assessed during its own Phase 2 testing but never discloses its value; these two durations bound a plausible range rather than being derived from the guideline or fitted from data):
 
-| Segment | Mean actual staff | @5 min | @10 min | @15 min | @20 min |
-|---|---|---|---|---|---|
-| Full 2024 test year | 3.91 | 19.06 | 38.13 | 57.19 | 76.26 |
-| Real rota (Jul–Dec 2024) | 3.91 | 19.64 | 39.28 | 58.92 | 78.56 |
-| Backfilled (Jan–Jun 2024) | 3.90 | 18.52 | 37.05 | 55.57 | 74.10 |
+| Segment | @5 min | @10 min |
+|---|---|---|
+| Full 2024 test year | 19.06 | 38.13 |
 
-By triage level (mean nurses/hour): triage 2 ranges 14.54 (@5 min) to 58.14 (@20 min); triage 3 ranges 4.42 to 17.69; triage 4 ranges 0.10 to 0.42 — triage 2 alone requires more nurses than the mean actual staff on duty (3.91) at every assumed review duration tested, including the fastest (5-minute) assumption.
-
-**Feasibility.** At every assumed review duration, 100% of hours in the 2024 test year are infeasible — i.e., even reassigning every ED staff member on duty to nursing review duties would not meet the guideline's stated frequency:
-
-| Segment | @5 min shortfall | @10 min shortfall | @15 min shortfall | @20 min shortfall |
-|---|---|---|---|---|
-| Full 2024 test year | 15.16 | 34.22 | 53.28 | 72.35 |
-| Real rota (Jul–Dec 2024) | 15.73 | 35.37 | 55.01 | 74.65 |
-| Backfilled (Jan–Jun 2024) | 14.62 | 33.14 | 51.67 | 70.19 |
-
-Because `avg_concurrent` counts all ED staff on duty rather than nursing staff specifically, and the EMEWS guideline gives no per-review duration to anchor a single figure, this feasibility gap is reported as an illustrative workload-pressure indicator across a labelled sensitivity range rather than a single "N nurses short" claim. Even under the most generous assumption tested (5 minutes per review), the mean shortfall is over 14 staff per hour against a mean actual staffing level of under 4 — a gap large enough, and consistent enough across both the real-rota and backfilled-staffing portions of the year, to warrant discussion in Chapter 5 regardless of exactly which review-duration assumption is closest to reality.
+By triage level (required nurses/hour): triage 2 = 14.54 (@5 min) / 29.07 (@10 min); triage 3 = 4.42 / 8.85; triage 4 = 0.10 / 0.21. No nursing-specific staffing figure exists anywhere in this project's data (Section 5.4), so these figures are reported as the guideline-implied nursing workload on its own terms, not compared against an actual-staffing baseline.
 
 ---
 *Draft v1 — [date]. Written directly from a single complete pipeline run (32 steps, ~36.4 minutes) rather than recomputed; every figure above should be traceable to the corresponding saved model output described in Chapter 3. Section 4.1's EDA figures are the one exception to "taken from the pipeline log": they were computed directly from the same run's underlying raw, staffing, and processed merged/hourly data rather than the terminal output, since the EDA step's own console output wasn't part of the pasted log — the two cross-checks against Chapter 3's stated figures (94.46% direct-merge missingness, 67.8% backfill-validation match rate) both reproduced exactly, which is good evidence this is the same data the rest of the chapter describes. The Lasso feature-selection variant's numbers (Section 4.5, θ=0.01, 7/25 features) come from an earlier confirmed run rather than this specific pipeline run, since that step is not currently wired into the main pipeline run — worth re-running alongside the rest of the pipeline before final submission so every number in this chapter traces to the same run. As with Chapters 1–3, please sanity-check the interpretive claims (e.g. "nonlinear interaction structure," "genuine weekly demand cycle") against your own reading before treating them as final — the numbers themselves are taken directly from the logs, but the surrounding interpretation is my first pass, not yet reviewed by you or Alison.*
+
+*Update (2026-08-11): the "Required reviews vs actual staffing" and "Nurse-FTE sensitivity" tables, and the "Feasibility" subsection, have been rewritten to match the current `staffing_gap.py` output (`data/models/staffing_gap/*.csv`, `staffing_gap_meta_2024.json`): the Real-rota/Backfilled segment split and the actual-staffing comparison columns no longer exist in the pipeline output (removed along with `avg_concurrent` on 2026-08-10, see `MDs/Project_Memory.md` Log 25), so both tables now report only the single "Full 2024 test year" segment, the sensitivity sweep is 5/10 minutes only, and the Feasibility subsection has been removed entirely rather than corrected, since no feasibility comparison is computed anywhere in the current pipeline.*

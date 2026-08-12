@@ -9,6 +9,12 @@
 % content (up to, but not including, \chapter{Literature Review}).
 % REQUIRES: add \usepackage{booktabs} to your preamble (for \toprule/\midrule/\bottomrule
 % in the new table) -- it isn't in your current preamble list.
+% CITATION STYLE: for numeric references (e.g. "[1]" instead of "(Author, Year)"),
+% load natbib with the numbers option -- \usepackage[numbers]{natbib} -- and use a
+% natbib-compatible numeric bibliography style, e.g. \bibliographystyle{plainnat}
+% (or unsrtnat/abbrvnat). No \citep{}/\citet{} calls in this or any other chapter
+% file need to change -- natbib renders them numerically automatically once the
+% package option and .bst are set. This is a main.tex preamble change only.
 % ============================================================
 
 \chapter[Introduction]{Introduction}

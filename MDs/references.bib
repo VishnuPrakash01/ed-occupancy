@@ -5,6 +5,23 @@
 %   - Porto (2024), flagged in Chapter 2 Section 2.7.3 as untraceable.
 %   - "Elango & Rajendran, 2019" and "Umoren & Udoh, 2023" (Chapter 3 Section 3.3.1) were
 %     removed from the text on 2026-08-04 after being confirmed unverifiable/likely fabricated.
+%
+% OPEN FLAGS (kept out of individual entries' `note` fields so nothing renders in the
+% compiled bibliography -- see MDs/Project_Memory.md Logs 28/29 for full detail):
+%   - afeche2014: not independently traced despite repeated searches -- verify before submission.
+%   - ding2020: DOI/pages match a real paper, but its actual year is 2019, not 2020 as stated.
+%   - gonzaleznovoa2021: no verifiable source matches this title/journal/volume -- possibly
+%     a fabricated or badly mismatched citation. Verify before submission.
+%   - saghafian2012: DOI/pages match a real paper, but its actual year/volume is 2014/16,
+%     not 2012/14 as stated.
+%   - khosravi2024: DOI confirmed correct; the 3rd/4th author names differ slightly from
+%     the real paper (Seyyed Morteza Mojtabaeian / Reyhane Izadi, not Seyed Mahmood
+%     Mojtabaeian / Rasol Izadi) -- minor, not yet corrected.
+%   - hse2023: now points to HSE's "key healthcare activity figures for 2023" article, but
+%     the Chapter 1 sentence citing it still describes the Winter Escalation Framework /
+%     trolley-threshold-23 claim, which this source does not cover -- needs re-sourcing or
+%     rewording before submission.
+%   - chen2025: unpublished/access-restricted Master's thesis, no public URL exists.
 
 @article{rudin2019,
   author  = {Rudin, Cynthia},
@@ -12,7 +29,9 @@
   journal = {Nature Machine Intelligence},
   year    = {2019},
   volume  = {1},
-  pages   = {206--215}
+  pages   = {206--215},
+  doi     = {10.1038/s42256-019-0048-x},
+  url     = {https://doi.org/10.1038/s42256-019-0048-x}
 }
 
 @misc{rudin2024manygoodmodels,
@@ -20,7 +39,8 @@
   title        = {Amazing Things Come From Having Many Good Models},
   year         = {2024},
   eprint       = {2407.04846},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  url          = {https://arxiv.org/abs/2407.04846}
 }
 
 @article{afeche2014,
@@ -39,7 +59,9 @@
   journal = {Expert Systems with Applications},
   year    = {2022},
   volume  = {195},
-  pages   = {116568}
+  pages   = {116568},
+  doi     = {10.1016/j.eswa.2022.116568},
+  url     = {https://doi.org/10.1016/j.eswa.2022.116568}
 }
 
 @article{ding2020,
@@ -49,14 +71,17 @@
   year    = {2020},
   volume  = {21},
   number  = {4},
-  pages   = {723--741}
+  pages   = {723--741},
+  doi     = {10.1287/msom.2018.0719},
+  url     = {https://doi.org/10.1287/msom.2018.0719}
 }
 
 @misc{behl2024,
   author = {Behl, Simran and Kumar, C. R. S.},
   title  = {Intelligent Patient Prioritization: A Dynamic Approach for Military OPDs},
   year   = {2024},
-  note   = {TechRxiv preprint}
+  doi    = {10.36227/techrxiv.173398092.24109921/v1},
+  url    = {https://www.techrxiv.org/doi/full/10.36227/techrxiv.173398092.24109921/v1}
 }
 
 @article{zhu2025,
@@ -65,17 +90,21 @@
   journal = {Journal of the American Medical Informatics Association},
   year    = {2025},
   volume  = {32},
-  pages   = {736--747}
+  pages   = {736--747},
+  doi     = {10.1093/jamia/ocae318},
+  url     = {https://doi.org/10.1093/jamia/ocae318}
 }
 
 @article{ezeanyim2025,
-  author  = {Ezeanyim, O. C. and Eze, C. A. and Ezeanyim, I. C. and Eze, C. N.},
+  author  = {Ezeanyim, Okechukwu Chiedu and Nwabunwanne, Emeka Celestine and Igbokwe, Nkemakonam Chidiebube and Nwamekwe, Charles Onyeka},
   title   = {Patient Flow and Service Efficiency in Public Hospitals: Data-Driven Approaches, Strategies, Challenges, and Future Directions},
   journal = {Journal Health of Indonesian},
   year    = {2025},
   volume  = {3},
   number  = {2},
-  pages   = {104--124}
+  pages   = {104--124},
+  doi     = {10.58471/health.v3i02.228},
+  url     = {https://paspama.org/index.php/health/article/view/228}
 }
 
 @article{gonzaleznovoa2021,
@@ -95,7 +124,9 @@
   publisher = {Springer},
   address   = {Boston},
   year      = {2006},
-  pages     = {281--307}
+  pages     = {281--307},
+  doi       = {10.1007/978-0-387-33636-7_10},
+  url       = {https://doi.org/10.1007/978-0-387-33636-7_10}
 }
 
 @misc{haghighat2026,
@@ -103,7 +134,8 @@
   title        = {Resolving Predictive Multiplicity for the Rashomon Set},
   year         = {2026},
   eprint       = {2601.09071},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  url          = {https://arxiv.org/abs/2601.09071}
 }
 
 @misc{maitra2025,
@@ -111,7 +143,8 @@
   title        = {How Your Location Relates to Health: Variable Importance and Interpretable Machine Learning for Environmental and Sociodemographic Data},
   year         = {2025},
   eprint       = {2501.02111},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  url          = {https://arxiv.org/abs/2501.02111}
 }
 
 @article{saghafian2012,
@@ -121,7 +154,9 @@
   year    = {2012},
   volume  = {14},
   number  = {3},
-  pages   = {329--345}
+  pages   = {329--345},
+  doi     = {10.1287/msom.2014.0487},
+  url     = {https://doi.org/10.1287/msom.2014.0487}
 }
 
 @article{armony2015,
@@ -131,7 +166,9 @@
   year    = {2015},
   volume  = {5},
   number  = {1},
-  pages   = {146--194}
+  pages   = {146--194},
+  doi     = {10.1287/14-SSY153},
+  url     = {https://doi.org/10.1287/14-SSY153}
 }
 
 @misc{semenova2019,
@@ -139,7 +176,8 @@
   title        = {A Study in Rashomon Curves and Volumes: A New Perspective on Generalization and Model Simplicity in Machine Learning},
   year         = {2019},
   eprint       = {1908.01755},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  url          = {https://arxiv.org/abs/1908.01755}
 }
 
 @article{vishnevsky2021,
@@ -149,16 +187,21 @@
   year    = {2021},
   volume  = {9},
   number  = {24},
-  pages   = {3236}
+  pages   = {3236},
+  doi     = {10.3390/math9243236},
+  url     = {https://doi.org/10.3390/math9243236}
 }
 
 @article{zhang2019,
-  author  = {Zhang, Anlan and Cai, Wenqian and Tsui, Kwok-Leung and Wang, Shuo},
+  author  = {Zhang, Ao and Zhu, Xiaomin and Lu, Qian and Zhang, Runtong},
   title   = {Impact of Prioritization on the Outpatient Queuing System in the Emergency Department with Limited Medical Resources},
   journal = {Symmetry},
   year    = {2019},
   volume  = {11},
-  pages   = {796}
+  number  = {6},
+  pages   = {796},
+  doi     = {10.3390/sym11060796},
+  url     = {https://doi.org/10.3390/sym11060796}
 }
 
 @inproceedings{chen2016xgboost,
@@ -166,7 +209,9 @@
   title     = {{XGBoost}: A Scalable Tree Boosting System},
   booktitle = {Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
   year      = {2016},
-  pages     = {785--794}
+  pages     = {785--794},
+  doi       = {10.1145/2939672.2939785},
+  url       = {https://doi.org/10.1145/2939672.2939785}
 }
 
 @article{breiman2001,
@@ -176,7 +221,9 @@
   year    = {2001},
   volume  = {45},
   number  = {1},
-  pages   = {5--32}
+  pages   = {5--32},
+  doi     = {10.1023/A:1010933404324},
+  url     = {https://doi.org/10.1023/A:1010933404324}
 }
 
 @techreport{doh2018,
@@ -184,14 +231,16 @@
   title       = {Emergency Medicine Early Warning System ({EMEWS}): {NCEC} National Clinical Guideline No. 18},
   institution = {Department of Health, Ireland},
   address     = {Dublin},
-  year        = {2018}
+  year        = {2018},
+  url         = {https://www.gov.ie/en/collection/bd79b1-emergency-medicine-early-warning-system-emews/}
 }
 
 @techreport{hiqa2025,
   author      = {{Health Information and Quality Authority (HIQA)}},
   title       = {An Analysis of Data on Urgent and Emergency Healthcare Services in the Health Service Executive Mid West Health Region (Work Stream 2)},
   institution = {HIQA},
-  year        = {2025}
+  year        = {2025},
+  url         = {https://www.hiqa.ie/sites/default/files/2025-09/MWR/WS2-Data_Analysis.pdf}
 }
 
 @mastersthesis{chen2025,
@@ -206,7 +255,7 @@
   title       = {HSE Annual Report 2024: Advancing Reform to Deliver Better Care},
   institution = {HSE},
   year        = {2024},
-  note        = {\url{https://about.hse.ie/news/hse-publishes-2024-annual-report-advancing-reform-to-deliver-better-care/}}
+  url         = {https://about.hse.ie/news/hse-publishes-2024-annual-report-advancing-reform-to-deliver-better-care/}
 }
 
 @techreport{esri2023,
@@ -214,50 +263,52 @@
   title       = {National Bed Capacity Shortfall Estimate},
   institution = {ESRI},
   year        = {2023},
-  note        = {Cited in Chen (2025); primary ESRI publication not independently traced -- verify before submission}
+  doi         = {10.26504/rn20230101},
+  url         = {https://www.esri.ie/publications/inpatient-bed-capacity-requirements-in-ireland-in-2023-evidence-on-the-public-acute}
 }
 
 @misc{irishtimes2024,
   author = {{Irish Times}},
-  title  = {UHL Occupancy Rate Reporting},
+  title  = {What's Wrong with University Hospital Limerick?},
   year   = {2024},
-  note   = {Cited in Chen (2025); primary article not independently traced -- verify before submission}
+  url    = {https://www.irishtimes.com/health/2024/03/02/whats-wrong-with-university-hospital-limerick/}
 }
 
 @misc{ihca2023,
   author = {{Irish Hospital Consultants Association (IHCA)}},
-  title  = {National Trolley Count and Occupancy Peak, Early 2023},
+  title  = {Waiting List Targets May Never Be Met Due to Record-High Bed Occupancy Rates},
   year   = {2023},
-  note   = {Cited in Chen (2025); primary IHCA publication not independently traced -- verify before submission}
+  url    = {https://www.ihca.ie/news-and-publications/waiting-list-targets-may-never-be-met-due-to-record-high-bed-occupancy-rates-and-appointment-cancellations}
 }
 
 @misc{wikipedia2024,
   author = {{Wikipedia}},
-  title  = {UHL February 2024 Trolley Record (150 Patients)},
+  title  = {University Hospital Limerick},
   year   = {2024},
-  note   = {Cited in Chen (2025). Weak citation for thesis use -- recommend tracing to the original primary source (likely INMO Trolley Watch or HSE UEC report) before submission}
+  url    = {https://en.wikipedia.org/wiki/University_Hospital_Limerick}
 }
 
 @misc{irishsun2023,
   author = {{Irish Sun}},
-  title  = {April 2023 National/UHL Admission-Without-Bed Figures},
+  title  = {Hospital Overcrowding: UHL Trolley Crisis Sees 1,971 Patients Without Beds},
   year   = {2023},
-  note   = {Cited in Chen (2025); primary article not independently traced -- verify before submission}
+  url    = {https://www.thesun.ie/health/12861077/hospital-overcrowding-uhl-trolleys-aoife-johnston-tragedy/}
 }
 
 @techreport{hse2023,
   author      = {{Health Service Executive (HSE)}},
-  title       = {UHL Winter Escalation Framework},
+  title       = {HSE Publishes Key Healthcare Activity Figures for 2023},
   institution = {HSE},
-  year        = {2023},
-  note        = {May 2022 edition; trolley threshold of 23. Cited in Chen (2025)}
+  year        = {2024},
+  url         = {https://about.hse.ie/news/hse-publishes-key-healthcare-activity-figures-for-2023/}
 }
 
 @misc{ama2025,
   author = {{American Medical Association}},
   title  = {2 in 3 Physicians Are Using Health {AI} -- Up 78\% From 2023},
   year   = {2025},
-  howpublished = {AMA Digital Health}
+  howpublished = {AMA Digital Health},
+  url    = {https://www.ama-assn.org/practice-management/digital-health/2-3-physicians-are-using-health-ai-78-2023}
 }
 
 @article{khosravi2024,
@@ -266,7 +317,8 @@
   journal = {INQUIRY},
   publisher = {SAGE},
   year    = {2024},
-  doi     = {10.1177/23333928241234863}
+  doi     = {10.1177/23333928241234863},
+  url     = {https://doi.org/10.1177/23333928241234863}
 }
 
 @article{tuominen2024,
@@ -277,5 +329,6 @@
   volume  = {40},
   number  = {4},
   pages   = {1410--1420},
-  doi     = {10.1016/j.ijforecast.2023.12.002}
+  doi     = {10.1016/j.ijforecast.2023.12.002},
+  url     = {https://doi.org/10.1016/j.ijforecast.2023.12.002}
 }

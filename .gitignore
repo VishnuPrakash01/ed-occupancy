@@ -9,15 +9,22 @@ __pycache__/
 .idea/
 .vscode/
 
-# --- Data & generated outputs (not tracked - see README "Data" section) ---
-# Raw/merged/processed CSVs are large (~2GB) and regenerable by running the
-# pipeline (src/main.py) against the raw dataset, which itself isn't
-# committed here for the same reason plus it isn't ours to redistribute.
+# --- Data & model artefacts (not tracked - see README "Data" section) ---
+# Raw/merged/processed CSVs and trained models are large (~2GB) and
+# regenerable by running the pipeline (src/main.py) against the raw dataset,
+# which itself isn't committed here for the same reason plus it isn't ours
+# to redistribute. For the public dashboard deployment, this is bootstrapped
+# at startup from a private Google Drive archive instead (see
+# dashboard/app.py's _ensure_data_present() and the README's "Publishing the
+# dashboard" section) - the dataset itself never enters git history.
 data/
-plots/
 *.joblib
-*.png
-*.jpg
+
+# --- plots/ IS tracked (unlike data/ above) -----------------------------
+# These are just chart images (~75MB, no individual file near GitHub's
+# 100MB limit), not the underlying patient data, so they're committed
+# directly - this is what lets the dashboard's EDA Explorer view work on a
+# public deployment without any data bootstrap step.
 
 # --- Archived duplicate pipeline (pre-TriageCategory dataset) ---
 # Kept locally for reproducibility, not pushed - see old_dataset/ for the
@@ -45,6 +52,8 @@ MDs/*
 !MDs/Chapter2_LiteratureReview.md
 !MDs/Chapter3_Methodology.md
 !MDs/Chapter4_Results.md
+!MDs/Chapter5_Discussion.md
+!MDs/Chapter6_Conclusion.md
 !MDs/Math_Writing_Style_Guide.md
 !MDs/Project_Memory.md
 !MDs/references.bib
