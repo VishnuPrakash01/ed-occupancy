@@ -9,7 +9,9 @@
 % \chapter{Discussion} or equivalent). Preamble requirements: booktabs
 % (already required from Chapter 1 onward), PLUS \usepackage{graphicx}
 % (NEW requirement, needed from this chapter onward for the EDA figures
-% in Section 4.1 -- no earlier chapter uses \includegraphics).
+% in Section 4.1 -- no earlier chapter uses \includegraphics), PLUS
+% \usepackage{url} (NEW requirement, needed for the \url{} command citing
+% the live dashboard deployment link in the closing note of Section 4.1).
 % Image paths below are written relative to the project root (e.g.
 % "plots/eda/new_raw_patient_data/00_patients_per_year.png"), matching
 % this repo's layout where LaTeX_Chapters/ and plots/ are sibling
@@ -131,7 +133,7 @@ Over24 / Over75 (trolley waits) & 13.57\% / 11.31\% \\
 
 One data-quality limitation should be noted: mean annual occupancy is significantly higher in 2015 (149.0) and 2016 (157.7) than in surrounding years (2014: 53.2; 2017: 61.3; 2018--2024 range 47.9--92.1). Because \texttt{TriageCategory} is entirely missing for 2014--2015 and 91.8\% missing for 2016, this period also has the largest \texttt{UNKNOWN}-triage bucket. The elevated occupancy figures likely reflect an artifact of the synthetic data generation process for these early years, rather than a genuine historical spike. This caveat is consistent with the pre-2017 data-availability limitation noted in Chapter~\ref{chap:methodology} and does not affect the PRIMARY split's 2023/2024 validation and test years.
 
-\textit{For a more comprehensive set of exploratory plots across all pipeline stages, refer to the accompanying interactive dashboard (\texttt{dashboard/app.py}, Section~\ref{sec:reproducibility-dashboard}), which allows users to browse each EDA script's plots on demand.}
+\textit{For a more comprehensive set of exploratory plots across all pipeline stages, refer to the accompanying interactive dashboard (\texttt{dashboard/app.py}, Section~\ref{sec:reproducibility-dashboard}), deployed at \url{https://ed-occupancy.streamlit.app/}, which allows users to browse each EDA script's plots on demand.}
 
 \section{Secondary Models: TTC/TTT Prediction}
 \label{sec:secondary-results}

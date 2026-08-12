@@ -302,13 +302,142 @@ def load_latest_run_metadata():
 
 
 # ---------------------------------------------------------------------------
+# Dataset Overview: the four datasets that underpin the pipeline (Chapter 3).
+# Loaded live from data/ when present (local dev, or after the Google-Drive
+# bootstrap above); falls back to the known figures from the thesis
+# (Chapter 4, Table 4.1 and Section 4.1) when data/ isn't available, e.g. an
+# EDA-only public deployment with no gdrive_data_file_id secret configured.
+# ---------------------------------------------------------------------------
+DATASET_FILES = {
+    "Raw patient-level attendances": {
+        "path": DATA_DIR / "raw" / "synthetic_dataset_student_20260713(in).csv",
+        "date_col": "DATE",
+        "blurb": (
+            "The primary patient-level dataset: one row per ED attendance, "
+            "777,176 records spanning 1 Jan 2014 - 31 Dec 2024. A "
+            "supervisor-provided synthetic reconstruction of UHL's real "
+            "attendance structure, built to reproduce realistic statistical "
+            "patterns without exposing real patient records."
+        ),
+        "fields": [
+            ("DATE", "Attendance date/time"),
+            ("Age", "Patient age at attendance"),
+            ("TriageCategory", "1 (most urgent) - 5 (least urgent); UNKNOWN pre-2017 (electronic capture gap)"),
+            ("Admitted", "1 if admitted as inpatient, else 0"),
+            ("Over6Hours / Over9Hours", "1 if TTC exceeded 6h / 9h"),
+            ("Over24 / Over75", "Trolley-wait indicators (24h / 75h)"),
+            ("TTC_minutes", "Time-to-clinician, minutes"),
+            ("TTT_minutes", "Time-to-triage, minutes"),
+            ("HoursinEd", "Length of stay, hours (capped at 48h - 7.79% of rows exceed this, treated as synthetic-data artefacts)"),
+            ("PresentingComplaint_base", "Free-text-derived presenting complaint category"),
+            ("EdLocationName_base / _token", "ED zone/area attended (two overlapping variants, both with substantial missingness)"),
+        ],
+        "fallback": {
+            "Rows": "777,176", "Columns": "17", "Date range": "2014-01-01 to 2024-12-31",
+            "Mean age": "39.4 (median 38)", "Admitted": "22.47%",
+        },
+    },
+    "Real staff rota": {
+        "path": DATA_DIR / "raw" / "staff_coverage_daily_aggregates.csv",
+        "date_col": "date",
+        "blurb": (
+            "The only genuinely observed staffing data: a real rota extract "
+            "covering 8 July 2024 - 5 January 2025 (~182 days). Every other "
+            "year in the study period is backfilled from this window (see "
+            "'Backfilled staffing' below)."
+        ),
+        "fields": [
+            ("date", "Calendar day"),
+            ("unique_staff_working", "Distinct staff working that day"),
+            ("staff_hours", "unique_staff_working x 8"),
+            ("avg_concurrent", "unique_staff_working / 3 (weekday) or / 2 (weekend) - a clinician headcount, not nursing-specific"),
+        ],
+        "fallback": {
+            "Rows": "~182", "Columns": "4", "Date range": "2024-07-08 to 2025-01-05",
+        },
+    },
+    "Backfilled staffing (2014-2024)": {
+        "path": DATA_DIR / "generated" / "staff_coverage_backfilled.csv",
+        "date_col": "date",
+        "blurb": (
+            "The real rota's day-of-week baseline, extrapolated backward "
+            "across the full 2014-2024 span via a 1.6%-per-year compounding "
+            "decay (the HSE's reported national ED staffing growth rate, "
+            "reversed to project historical levels). Validated against the "
+            "real-rota overlap window: 67.8% exact match, mean absolute "
+            "difference 0.115."
+        ),
+        "fields": [
+            ("date", "Calendar day, 2014-01-01 to 2024-12-31"),
+            ("unique_staff_working / staff_hours / avg_concurrent", "Same fields as the real rota, decay-adjusted for years before 2024"),
+        ],
+        "fallback": {
+            "Rows": "4,018 days", "Columns": "4", "Date range": "2014-01-01 to 2024-12-31",
+        },
+    },
+    "Merged hourly dataset (primary modelling input)": {
+        "path": DATA_DIR / "processed" / "processed_hourly_occupancy_with_triagecategory.csv",
+        "date_col": None,
+        "blurb": (
+            "The patient and staffing series reconciled onto a single hourly "
+            "index (96,473 rows) via the sweep-line occupancy reconstruction "
+            "(Chapter 3) - the base table every occupancy-forecasting model "
+            "in this thesis is trained on. Lagged/rolling features "
+            "(`lag_1h`, `roll_mean_24h`, etc. - the dominant predictors per "
+            "Chapter 4) are computed on the fly at model-training time via "
+            "`utils.add_lag_roll_features()`, not stored in this file."
+        ),
+        "fields": [
+            ("patients_present", "Hourly occupancy - the primary forecasting target (t+1h)"),
+            ("avg_concurrent", "Hourly-repeated daily clinician headcount"),
+            ("admission_load_ratio", "Daily admissions / ED capacity (57 beds), day-repeated"),
+            ("arrivals_triage_<level> / patients_present_triage_<level>", "Hourly arrivals and concurrent census, by triage level"),
+            ("hour_of_day / day_of_week / month / season / is_weekend", "Calendar/context features"),
+        ],
+        "fallback": {
+            "Rows": "96,473", "Columns": "37", "Date range": "2014-01-01 to 2024-12-31 (hourly)",
+        },
+    },
+}
+
+
+@st.cache_data(show_spinner=False)
+def load_dataset_summary(path_str: str, date_col):
+    """Read a CSV and compute lightweight summary stats. Cached so switching
+    tabs doesn't re-read multi-hundred-MB files. Returns None if unreadable."""
+    path = Path(path_str)
+    if not path.exists():
+        return None
+    try:
+        df = pd.read_csv(path, low_memory=False)
+    except Exception:
+        return None
+
+    summary = {
+        "rows": len(df),
+        "cols": df.shape[1],
+        "size_mb": path.stat().st_size / (1024 * 1024),
+        "missing_pct": (df.isna().mean() * 100).sort_values(ascending=False),
+        "head": df.head(20),
+        "date_range": None,
+    }
+    if date_col and date_col in df.columns:
+        try:
+            parsed = pd.to_datetime(df[date_col], format="mixed", errors="coerce")
+            summary["date_range"] = (parsed.min(), parsed.max())
+        except Exception:
+            pass
+    return summary
+
+
+# ---------------------------------------------------------------------------
 # Page setup
 # ---------------------------------------------------------------------------
 st.set_page_config(page_title="ED Occupancy Dashboard", layout="wide", page_icon="🏥")
 
 st.sidebar.title("🏥 ED Occupancy Dashboard")
 st.sidebar.caption("University Hospital Limerick - synthetic dataset")
-page = st.sidebar.radio("Navigate", ["Overview", "EDA Explorer", "Model Runner"])
+page = st.sidebar.radio("Navigate", ["Overview", "Dataset Overview", "EDA Explorer", "Model Runner"])
 
 # ---------------------------------------------------------------------------
 # Overview
@@ -349,6 +478,56 @@ if page == "Overview":
     with c2:
         st.markdown("**🤖 Model Runner**")
         st.write("Pick a model, hit Run, and watch it train live - console output streams in, then plots/tables/metadata render automatically.")
+
+# ---------------------------------------------------------------------------
+# Dataset Overview
+# ---------------------------------------------------------------------------
+elif page == "Dataset Overview":
+    st.title("🗂️ Dataset Overview")
+    st.write(
+        "The four datasets that underpin this pipeline, in the order they're "
+        "combined (Chapter 3). Stats below are computed live from `data/` "
+        "when it's present; otherwise the known figures from the thesis are "
+        "shown instead."
+    )
+
+    tabs = st.tabs(list(DATASET_FILES.keys()))
+    for tab, (name, info) in zip(tabs, DATASET_FILES.items()):
+        with tab:
+            st.write(info["blurb"])
+            summary = load_dataset_summary(str(info["path"]), info["date_col"])
+
+            if summary is None:
+                st.info(
+                    f"`{info['path'].relative_to(PROJECT_ROOT)}` isn't available in this "
+                    "deployment, so here are the known figures from the thesis instead:"
+                )
+                cols = st.columns(len(info["fallback"]))
+                for c, (label, value) in zip(cols, info["fallback"].items()):
+                    c.metric(label, value)
+            else:
+                c1, c2, c3 = st.columns(3)
+                c1.metric("Rows", f"{summary['rows']:,}")
+                c2.metric("Columns", summary["cols"])
+                c3.metric("File size", f"{summary['size_mb']:.1f} MB")
+                if summary["date_range"] and summary["date_range"][0] is not None:
+                    lo, hi = summary["date_range"]
+                    st.caption(f"Date range: {lo.date()} to {hi.date()}")
+
+                worst_missing = summary["missing_pct"][summary["missing_pct"] > 0].head(8)
+                if not worst_missing.empty:
+                    with st.expander("Missingness by column (top 8)"):
+                        st.dataframe(
+                            worst_missing.rename("% missing").round(2).reset_index().rename(columns={"index": "column"}),
+                            width="stretch",
+                        )
+
+                with st.expander("Preview (first 20 rows)"):
+                    st.dataframe(summary["head"], width="stretch")
+
+            st.markdown("**Key fields**")
+            fields_df = pd.DataFrame(info["fields"], columns=["Field", "Description"])
+            st.dataframe(fields_df, width="stretch", hide_index=True)
 
 # ---------------------------------------------------------------------------
 # EDA Explorer

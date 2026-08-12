@@ -198,7 +198,7 @@ Once the full merged dataset is assembled, several additional preprocessing step
 
 The single most important engineered feature in this thesis is hourly ED occupancy -- the number of patients physically present at a given hour -- which neither source dataset records directly, so it is reconstructed from each patient's arrival and departure timestamps.
 
-\textbf{Method.} The arrival time is floored to the nearest hour (\texttt{arrival\_hour}), and departure (\texttt{departure\_hour}) computed as arrival plus length of stay (\texttt{HoursinEd}, also floored) -- capped at 48 hours first, since 1.8\% of rows have implausibly long stays treated as a synthetic-data artefact.
+\textbf{Method.} The arrival time is floored to the nearest hour (\texttt{arrival\_hour}), and departure (\texttt{departure\_hour}) computed as arrival plus length of stay (\texttt{HoursinEd}, also floored) -- capped at 48 hours first, since 7.79\% of rows have implausibly long stays treated as a synthetic-data artefact.
 
 Occupancy is then computed via a \textbf{sweep-line algorithm}: each patient contributes a "+1" event at arrival and "$-$1" at departure; the cumulative sum of (arrivals $-$ departures) over time, clipped at zero, gives occupancy at each hour. This runs in $O(n)$ time over the 777,176-row dataset rather than $O(n \times h)$ for checking every hour directly -- a meaningful gain given how often this is re-run during development. The procedure is given explicitly below.
 

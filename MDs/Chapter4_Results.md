@@ -43,7 +43,7 @@ Before model training, the three core datasets—the raw patient-level attendanc
 
 One data-quality limitation should be noted: mean annual occupancy is significantly higher in 2015 (149.0) and 2016 (157.7) than in surrounding years (2014: 53.2; 2017: 61.3; 2018–2024 range 47.9–92.1). Because `TriageCategory` is entirely missing for 2014–2015 and 91.8% missing for 2016, this period also has the largest `UNKNOWN`-triage bucket. The elevated occupancy figures likely reflect an artifact of the synthetic data generation process for these early years, rather than a genuine historical spike. This caveat is consistent with the pre-2017 data-availability limitation noted in Chapter 3 and does not affect the PRIMARY split's 2023/2024 validation and test years.
 
-*For a more comprehensive set of exploratory plots across all pipeline stages, refer to the accompanying interactive dashboard (`dashboard/app.py`), which allows users to browse each EDA script's plots on demand.*
+*For a more comprehensive set of exploratory plots across all pipeline stages, refer to the accompanying interactive dashboard (`dashboard/app.py`), deployed at <https://ed-occupancy.streamlit.app/>, which allows users to browse each EDA script's plots on demand.*
 
 ## 4.2 Secondary Models: TTC/TTT Prediction
 
