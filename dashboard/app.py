@@ -384,12 +384,6 @@ elif page == "EDA Explorer":
 # ---------------------------------------------------------------------------
 elif page == "Model Runner":
     st.title("🤖 Model Runner")
-    st.warning(
-        "Running a model here **actually executes the real training script** on this "
-        "machine (same as `src/main.py`). Most run in seconds to a couple of minutes; "
-        "the Triage-Stratified Occupancy model takes about 30 minutes. Keep this tab "
-        "open while it runs."
-    )
 
     category = st.selectbox("Model category", list(MODEL_CATEGORIES.keys()))
     cat_info = MODEL_CATEGORIES[category]
