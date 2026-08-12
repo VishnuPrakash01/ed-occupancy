@@ -19,6 +19,7 @@ __pycache__/
 # dashboard" section) - the dataset itself never enters git history.
 data/
 *.joblib
+*.zip
 
 # --- plots/ IS tracked (unlike data/ above) -----------------------------
 # These are just chart images (~75MB, no individual file near GitHub's
