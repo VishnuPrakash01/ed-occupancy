@@ -52,7 +52,7 @@ This chapter presents the results of the pipeline described in Chapter~\ref{chap
 
 Before model training, the three core datasets -- the raw patient-level attendances, the real and backfilled staffing series, and the merged hourly dataset described in Chapter~\ref{chap:methodology} -- are directly characterised. All figures below are based on the same pipeline run as the rest of this chapter, using the raw patient dataset (777,176 rows), the real rota extract (182 days), the backfilled staffing series (4,018 days), and the processed merged/hourly outputs from preprocessing and feature engineering.
 
-\textbf{Raw patient-level attendance data.} The 777,176 attendance records span 1 January 2014 to 31 December 2024, increasing from 58,267 attendances in 2014 to 86,752 in 2024 -- a 48.9\% rise, closely matching the 87,194 UHL presentations reported by HIQA for 2024 (Chapter~\ref{ch:introduction}). This alignment indicates that the synthetic dataset accurately reflects real attendance volumes. Both \texttt{TTC\_minutes} and \texttt{TTT\_minutes} are heavily right-skewed (mean 147.5 vs median 82.1 minutes for TTC; mean 17.9 vs median 6.0 minutes for TTT), which is why both are log-transformed in Section~\ref{subsec:further-preprocessing} before modelling. \texttt{HoursinEd} contains extreme outliers (maximum 88,588 hours, median 5.3), with 7.79\% of rows exceeding the 48-hour cap applied during feature engineering (Section~\ref{sec:feature-engineering-occupancy}). These are considered synthetic-data artefacts rather than genuine extreme stays.
+\textbf{Raw patient-level attendance data.} The 777,176 attendance records span 1 January 2014 to 31 December 2024, increasing from 58,267 attendances in 2014 to 86,752 in 2024 -- a 48.9\% rise, closely matching the 87,194 UHL presentations reported by HIQA for 2024 (Chapter~\ref{ch:introduction}). This alignment indicates that the synthetic dataset accurately reflects real attendance volumes. Both \texttt{TTC\_minutes} and \texttt{TTT\_minutes} are heavily right-skewed (mean 147.5 vs median 82.1 minutes for TTC; mean 17.9 vs median 6.0 minutes for TTT), which is why both are log-transformed in Section~\ref{subsec:further-preprocessing} before modelling. \texttt{HoursinEd} contains extreme outliers (maximum 88,588 hours, median 5.3), with 7.79\% of rows exceeding the 48-hour cap applied during feature engineering (Section~\ref{sec:feature-engineering-occupancy}). These are considered synthetic-data artefacts rather than genuine extreme stays. Table~\ref{tab:raw-patient-summary} summarises these and the remaining fields.
 
 \begin{table}[htbp]
 \centering
@@ -81,7 +81,7 @@ Over24 / Over75 (trolley waits) & 13.57\% / 11.31\% \\
 \label{fig:patients-per-year}
 \end{figure}
 
-\texttt{TriageCategory} (the field bucketed into \texttt{UNKNOWN} pre-2017, Chapter~\ref{chap:methodology}) splits as triage 3 = 54.13\%, triage 2 = 16.52\%, triage 4 = 5.96\%, triage 5 = 0.40\%, triage 1 = 0.19\%, and missing/\texttt{UNKNOWN} = 22.82\% -- the last figure confirming the pre-2017 electronic-capture gap described in Chapter~\ref{chap:methodology} rather than random missingness (missingness by year is 100\% for 2014--2015, 91.8\% for 2016, then effectively 0\% from 2017 onward). Missingness is otherwise concentrated in \texttt{EdLocationName\_token} (43.68\%), \texttt{PresentingComplaint\_base} (26.24\%), and \texttt{EdLocationName\_base} (22.76\%); \texttt{TTC\_minutes} is missing for only 0.01\% of rows. The three most common presenting complaints are UNWELL ADULT (139,716), INJURY (86,002), and ABDOMINAL PAIN (50,921); the three busiest ED zones are ZONE A (218,783 records), PAEDS (117,998), and TRIAGE (57,167).
+\texttt{TriageCategory} (the field bucketed into \texttt{UNKNOWN} pre-2017, Chapter~\ref{chap:methodology}) splits as shown in Figure~\ref{fig:triage-category-distribution}: triage 3 = 54.13\%, triage 2 = 16.52\%, triage 4 = 5.96\%, triage 5 = 0.40\%, triage 1 = 0.19\%, and missing/\texttt{UNKNOWN} = 22.82\% -- the last figure confirming the pre-2017 electronic-capture gap described in Chapter~\ref{chap:methodology} rather than random missingness (missingness by year is 100\% for 2014--2015, 91.8\% for 2016, then effectively 0\% from 2017 onward). Missingness is otherwise concentrated in \texttt{EdLocationName\_token} (43.68\%), \texttt{PresentingComplaint\_base} (26.24\%), and \texttt{EdLocationName\_base} (22.76\%); \texttt{TTC\_minutes} is missing for only 0.01\% of rows. The three most common presenting complaints are UNWELL ADULT (139,716), INJURY (86,002), and ABDOMINAL PAIN (50,921) -- the full top-15 breakdown is given in Figure~\ref{fig:presenting-complaints}; the three busiest ED zones are ZONE A (218,783 records), PAEDS (117,998), and TRIAGE (57,167).
 
 \begin{figure}[htbp]
 \centering
@@ -99,6 +99,8 @@ Over24 / Over75 (trolley waits) & 13.57\% / 11.31\% \\
 
 \textbf{Patient attendances by year.} Annual attendance counts (Figure~\ref{fig:patients-per-year}) rise from 58,267 in 2014 to 86,752 in 2024, with a visible dip to 65,663 in 2020 coinciding with the COVID-19 pandemic, before recovering to 73,741 in 2021 and climbing steadily through 2022--2024 (79,124, 79,538, 86,752). This year-on-year trend underlies the 48.9\% growth figure reported above, and the 2020 dip is consistent with the reduced ED attendances widely reported across Irish hospitals during the initial pandemic period rather than a data artefact.
 
+\textbf{Backfilled staffing series.} Figure~\ref{fig:decay-trend-by-year} shows the resulting annual mean \texttt{unique\_staff\_working} across 2014--2024, rising smoothly toward the observed 2024 real-rota baseline by construction of the backward compounding-decay procedure (Chapter~\ref{chap:methodology}).
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.9\textwidth]{plots/eda/backfilled_staffing/02_decay_trend_by_year.png}
@@ -106,7 +108,7 @@ Over24 / Over75 (trolley waits) & 13.57\% / 11.31\% \\
 \label{fig:decay-trend-by-year}
 \end{figure}
 
-\textbf{Merge diagnostics.} The two merge-quality checks described in Chapter~\ref{chap:methodology} are reproduced in this run: the direct (first-attempt) merge leaves 94.46\% of patient rows without real staffing data (only 43,047 of 777,176 rows, 5.54\%, fall within the real rota window), and the backfill-validation check on the 177-day real/backfilled overlap yields a 67.8\% exact match rate on \texttt{avg\_concurrent} (mean absolute difference 0.115, median 0.0). Both results match the figures reported in Chapter~\ref{chap:methodology}, confirming that this EDA and the modelling pipeline use the same underlying data. The \texttt{time\_bin\_mismatch} flag (Section~\ref{subsec:further-preprocessing}) is 0.0\% for this dataset version, indicating that the raw \texttt{time\_bin} label and the hour-derived \texttt{expected\_time\_bin} agree for every row in the current student-supplied dataset.
+\textbf{Merge diagnostics.} The two merge-quality checks described in Chapter~\ref{chap:methodology} are reproduced in this run: the direct (first-attempt) merge leaves 94.46\% of patient rows without real staffing data (only 43,047 of 777,176 rows, 5.54\%, fall within the real rota window), and the backfill-validation check on the 177-day real/backfilled overlap yields a 67.8\% exact match rate on \texttt{avg\_concurrent} (mean absolute difference 0.115, median 0.0; Figure~\ref{fig:backfill-validation-overlay}). Both results match the figures reported in Chapter~\ref{chap:methodology}, confirming that this EDA and the modelling pipeline use the same underlying data. The \texttt{time\_bin\_mismatch} flag (Section~\ref{subsec:further-preprocessing}) is 0.0\% for this dataset version, indicating that the raw \texttt{time\_bin} label and the hour-derived \texttt{expected\_time\_bin} agree for every row in the current student-supplied dataset.
 
 \begin{figure}[htbp]
 \centering
@@ -115,7 +117,7 @@ Over24 / Over75 (trolley waits) & 13.57\% / 11.31\% \\
 \label{fig:backfill-validation-overlay}
 \end{figure}
 
-\textbf{Merged hourly occupancy dataset.} The reconstructed hourly series (Section~\ref{sec:feature-engineering-occupancy}) contains 96,473 rows, with a mean occupancy (\texttt{patients\_present}) of 84.8 (median 75, range 0--220), or 148.8\% of the 57-bed capacity (median 131.6\%, max 386.0\%). This confirms the chronic overcrowding documented from HIQA data in Chapter~\ref{ch:introduction}. Mean concurrent census is highest for triage 3 (35.7) and triage 2 (13.5), and lowest for triage 1 (0.14) and triage 5 (0.26), which later determines forecast difficulty by level (Section~\ref{sec:triage-results}). \texttt{patients\_present} correlates weakly with \texttt{avg\_concurrent} ($r = 0.008$) and \texttt{admission\_load\_ratio} ($r = 0.161$), while the latter two correlate more strongly with each other ($r = 0.369$). Occupancy and same-hour staffing are essentially uncorrelated, consistent with staffing being rostered in advance rather than reactively, and with the baseline model (Section~\ref{sec:baseline-results}) weighting \texttt{avg\_concurrent} lightly relative to arrival and admission-load features.
+\textbf{Merged hourly occupancy dataset.} The reconstructed hourly series (Section~\ref{sec:feature-engineering-occupancy}) contains 96,473 rows, with a mean occupancy (\texttt{patients\_present}) of 84.8 (median 75, range 0--220), or 148.8\% of the 57-bed capacity (median 131.6\%, max 386.0\%; distributions shown in Figure~\ref{fig:occupancy-distributions}). This confirms the chronic overcrowding documented from HIQA data in Chapter~\ref{ch:introduction}. Mean concurrent census is highest for triage 3 (35.7) and triage 2 (13.5), and lowest for triage 1 (0.14) and triage 5 (0.26), which later determines forecast difficulty by level (Section~\ref{sec:triage-results}). \texttt{patients\_present} correlates weakly with \texttt{avg\_concurrent} ($r = 0.008$) and \texttt{admission\_load\_ratio} ($r = 0.161$), while the latter two correlate more strongly with each other ($r = 0.369$; full correlation matrix in Figure~\ref{fig:occupancy-correlation-matrix}). Occupancy and same-hour staffing are essentially uncorrelated, consistent with staffing being rostered in advance rather than reactively, and with the baseline model (Section~\ref{sec:baseline-results}) weighting \texttt{avg\_concurrent} lightly relative to arrival and admission-load features.
 
 \begin{figure}[htbp]
 \centering
@@ -131,14 +133,14 @@ Over24 / Over75 (trolley waits) & 13.57\% / 11.31\% \\
 \label{fig:occupancy-correlation-matrix}
 \end{figure}
 
-One data-quality limitation should be noted: mean annual occupancy is significantly higher in 2015 (149.0) and 2016 (157.7) than in surrounding years (2014: 53.2; 2017: 61.3; 2018--2024 range 47.9--92.1). Because \texttt{TriageCategory} is entirely missing for 2014--2015 and 91.8\% missing for 2016, this period also has the largest \texttt{UNKNOWN}-triage bucket. The elevated occupancy figures likely reflect an artifact of the synthetic data generation process for these early years, rather than a genuine historical spike. This caveat is consistent with the pre-2017 data-availability limitation noted in Chapter~\ref{chap:methodology} and does not affect the PRIMARY split's 2023/2024 validation and test years.
+One data-quality limitation should be noted: mean annual occupancy is significantly higher in 2015 (149.0) and 2016 (157.7) than in surrounding years (2014: 53.2; 2017: 61.3; 2018--2024 range 47.9--92.1). Because \texttt{TriageCategory} is entirely missing for 2014--2015 and 91.8\% missing for 2016, this period also has the largest \texttt{UNKNOWN}-triage bucket. The elevated occupancy figures likely reflect an artifact of the synthetic data generation process for these early years, rather than a genuine historical spike. This point is consistent with the pre-2017 data-availability limitation noted in Chapter~\ref{chap:methodology} and does not affect the PRIMARY split's 2023/2024 validation and test years.
 
 \textit{For a more comprehensive set of exploratory plots across all pipeline stages, refer to the accompanying interactive dashboard (\texttt{dashboard/app.py}, Section~\ref{sec:reproducibility-dashboard}), deployed at \url{https://ed-occupancy.streamlit.app/}, which allows users to browse each EDA script's plots on demand.}
 
 \section{Secondary Models: TTC/TTT Prediction}
 \label{sec:secondary-results}
 
-XGBoost and Random Forest were each trained on four targets -- \texttt{TTC\_minutes}, \texttt{TTT\_minutes}, and their log-transformed counterparts -- using the conventional random 80/20 split described in Section~\ref{subsec:secondary-models-ttc-ttt}.
+XGBoost and Random Forest were each trained on four targets -- \texttt{TTC\_minutes}, \texttt{TTT\_minutes}, and their log-transformed counterparts -- using the conventional random 80/20 split described in Section~\ref{subsec:secondary-models-ttc-ttt}. Results are given in Table~\ref{tab:secondary-results}.
 
 \begin{table}[htbp]
 \centering
@@ -167,7 +169,7 @@ For TTC, \texttt{Over6Hours} and \texttt{Over9Hours} (themselves downstream indi
 \section{Baseline Model: Occupancy Forecasting from Context Alone}
 \label{sec:baseline-results}
 
-Trained on the 16-feature context-only set (Section~\ref{subsec:baseline-model-context}), on the PRIMARY time-based split (train 2014--2022, validate 2023, test 2024):
+Trained on the 16-feature context-only set (Section~\ref{subsec:baseline-model-context}), on the PRIMARY time-based split (train 2014--2022, validate 2023, test 2024; Table~\ref{tab:baseline-results}):
 
 \begin{table}[htbp]
 \centering
@@ -197,7 +199,7 @@ For both tree ensembles, arrival counts by triage level dominate feature importa
 \section{Primary Model: Adding Lagged and Rolling Occupancy History}
 \label{sec:primary-results}
 
-Extending the baseline with nine lag/rolling features (25 features total, Section~\ref{subsec:primary-model-lagged-rolling}), same PRIMARY split:
+Extending the baseline with nine lag/rolling features (25 features total, Section~\ref{subsec:primary-model-lagged-rolling}), same PRIMARY split (Table~\ref{tab:primary-results}):
 
 \begin{table}[htbp]
 \centering
@@ -227,14 +229,14 @@ Lasso ($\alpha$=0.01) & Test & 5.20 & 6.56 & 0.9069 \\
 \label{fig:primary-actual-vs-predicted}
 \end{figure}
 
-Adding recent-occupancy history produces a large jump in test-set accuracy for all three model families -- Test R\textsuperscript{2} rises from $0.4918 \rightarrow 0.9131$ (XGBoost, $+0.4213$), $0.4923 \rightarrow 0.9147$ (Random Forest, $+0.4224$), and $0.1043 \rightarrow 0.9069$ (Lasso, $+0.8026$, full results in Section~\ref{sec:lasso-results}) -- confirming that recent occupancy history, not context alone, is the dominant source of predictive signal for this task, consistent with the ablation logic set out in Section~\ref{subsec:primary-model-lagged-rolling}. Lasso's jump is the largest of the three in absolute R\textsuperscript{2} terms, precisely because its baseline (context-only) starting point was so much weaker (Section~\ref{sec:baseline-results}); its test-set accuracy still trails both tree ensembles once lag/rolling features are added. XGBoost's feature importance is concentrated almost entirely in \texttt{lag\_2h} (0.504) and \texttt{lag\_1h} (0.322), which together account for over 82\% of total importance; \texttt{roll\_mean\_24h}, \texttt{roll\_mean\_4h}, and \texttt{lag\_168h} contribute a further 12\% combined, and every context feature from the baseline (arrivals, staffing, admission load, calendar) drops to a combined importance under 3\%. Random Forest concentrates even more heavily on a single feature, \texttt{lag\_1h} (0.970), with every other feature -- including all other lag/rolling terms -- contributing under 2\% each.
+Figure~\ref{fig:primary-actual-vs-predicted} shows the XGBoost primary model's actual-vs-predicted trace over the first 30 days of the test year. Adding recent-occupancy history produces a large jump in test-set accuracy for all three model families -- Test R\textsuperscript{2} rises from $0.4918 \rightarrow 0.9131$ (XGBoost, $+0.4213$), $0.4923 \rightarrow 0.9147$ (Random Forest, $+0.4224$), and $0.1043 \rightarrow 0.9069$ (Lasso, $+0.8026$, full results in Section~\ref{sec:lasso-results}) -- confirming that recent occupancy history, not context alone, is the dominant source of predictive signal for this task, consistent with the ablation logic set out in Section~\ref{subsec:primary-model-lagged-rolling}. Lasso's jump is the largest of the three in absolute R\textsuperscript{2} terms, precisely because its baseline (context-only) starting point was so much weaker (Section~\ref{sec:baseline-results}); its test-set accuracy still trails both tree ensembles once lag/rolling features are added. XGBoost's feature importance is concentrated almost entirely in \texttt{lag\_2h} (0.504) and \texttt{lag\_1h} (0.322), which together account for over 82\% of total importance; \texttt{roll\_mean\_24h}, \texttt{roll\_mean\_4h}, and \texttt{lag\_168h} contribute a further 12\% combined, and every context feature from the baseline (arrivals, staffing, admission load, calendar) drops to a combined importance under 3\%. Random Forest concentrates even more heavily on a single feature, \texttt{lag\_1h} (0.970), with every other feature -- including all other lag/rolling terms -- contributing under 2\% each.
 
 This importance concentration is itself informative: once the model is given the most recent one or two hours of occupancy, essentially all of the remaining features (including the triage-level arrival counts and admission-load ratio that dominated the baseline) become close to redundant for a one-hour-ahead forecast. Section~\ref{sec:robustness-results} examines whether this pattern -- and the accuracy it produces -- holds up outside the comparatively stable PRIMARY split.
 
 \section{Sparse-Model Comparison: Lasso Regression}
 \label{sec:lasso-results}
 
-On the same 25-feature PRIMARY split (Section~\ref{subsec:sparse-lasso-comparison}), the alpha sweep selected $\alpha$=0.01 (best validation R\textsuperscript{2}):
+On the same 25-feature PRIMARY split (Section~\ref{subsec:sparse-lasso-comparison}), the alpha sweep selected $\alpha$=0.01 (best validation R\textsuperscript{2}; Table~\ref{tab:lasso-results}):
 
 \begin{table}[htbp]
 \centering
@@ -253,7 +255,7 @@ Test & 5.20 & 6.56 & 0.9069 \\
 
 Sparsity: 23 of 25 features retain nonzero coefficients at the selected alpha (92\%) -- essentially the full feature set. Lasso's test-set accuracy (R\textsuperscript{2} 0.9069) sits close to, but measurably below, both tree ensembles (XGBoost 0.9131, Random Forest 0.9147): a gap of roughly 0.006--0.008 R\textsuperscript{2}, small enough that a linear model captures nearly all of the same predictive signal, but real enough that some of it is genuinely nonlinear.
 
-The largest standardised coefficients are \texttt{lag\_1h} (39.39), \texttt{roll\_mean\_24h} (13.65), \texttt{lag\_4h} ($-4.78$), \texttt{arrivals} (3.44), \texttt{lag\_8h} ($-2.72$), \texttt{lag\_24h} ($-2.27$), and \texttt{lag\_168h} (2.25) -- the same lag/rolling features that dominate the tree ensembles' importance rankings also dominate Lasso's coefficients, a reassuring cross-model agreement on which features actually matter. \texttt{lag\_168h} (same hour, one week earlier) ranks seventh by coefficient magnitude despite \texttt{week\_of\_year} being available to the model as a direct seasonality feature, addressing the question raised in Section~\ref{subsec:primary-model-lagged-rolling}'s calendar-features discussion directly: if \texttt{lag\_168h}'s importance were merely proxying for annual seasonality, adding \texttt{week\_of\_year} should have suppressed it, and it did not -- \texttt{lag\_168h} retains a real, if modest, contribution consistent with a genuine weekly demand cycle rather than a seasonality artefact.
+The largest standardised coefficients (Figure~\ref{fig:lasso-coefficients}) are \texttt{lag\_1h} (39.39), \texttt{roll\_mean\_24h} (13.65), \texttt{lag\_4h} ($-4.78$), \texttt{arrivals} (3.44), \texttt{lag\_8h} ($-2.72$), \texttt{lag\_24h} ($-2.27$), and \texttt{lag\_168h} (2.25) -- the same lag/rolling features that dominate the tree ensembles' importance rankings also dominate Lasso's coefficients, a reassuring cross-model agreement on which features actually matter. \texttt{lag\_168h} (same hour, one week earlier) ranks seventh by coefficient magnitude despite \texttt{week\_of\_year} being available to the model as a direct seasonality feature, addressing the question raised in Section~\ref{subsec:primary-model-lagged-rolling}'s calendar-features discussion directly: if \texttt{lag\_168h}'s importance were merely proxying for annual seasonality, adding \texttt{week\_of\_year} should have suppressed it, and it did not -- \texttt{lag\_168h} retains a real, if modest, contribution consistent with a genuine weekly demand cycle rather than a seasonality artefact.
 
 \begin{figure}[htbp]
 \centering
@@ -264,12 +266,26 @@ The largest standardised coefficients are \texttt{lag\_1h} (39.39), \texttt{roll
 
 Comparing this against the context-only Lasso from Section~\ref{sec:baseline-results} (Test R\textsuperscript{2} 0.1043) shows that losing lag/rolling history costs Lasso roughly 0.80 R\textsuperscript{2} ($0.9069 \rightarrow 0.1043$) -- a far larger penalty than either tree ensemble pays for the same feature restriction ($\approx$0.42 R\textsuperscript{2}, Section~\ref{sec:baseline-results} vs~\ref{sec:primary-results}), suggesting that a meaningful share of what the tree models extract from context alone (Section~\ref{sec:baseline-results}) is nonlinear interaction structure that a linear model cannot recover, independent of whether recent occupancy history is available.
 
-\textbf{Feature-selection variant.} Restricting the model to only the features whose mean importance across the Rashomon set (Section~\ref{sec:hyperparameter-results}) exceeds a fixed threshold -- applied uniformly to every feature, including lag/rolling ones, per Section~\ref{subsec:sparse-lasso-comparison} -- selected 7 of the 25 features at $\theta$=0.01: Test R\textsuperscript{2} = 0.8964, MAE = 5.566, a modest drop from the full 25-feature Lasso (R\textsuperscript{2} 0.9069, MAE 5.196). Two individual lag features, \texttt{lag\_4h} and \texttt{lag\_8h}, and one rolling feature, \texttt{roll\_std\_24h}, all fail to individually clear the threshold despite belonging to the lag/rolling category that dominates accuracy overall (Section~\ref{sec:primary-results}) -- while \texttt{lag\_24h} and \texttt{lag\_168h} do survive. This supports the reading set out in Section~\ref{subsec:sparse-lasso-comparison}: a lag feature can be redundant with the rest of the retained history (an adjacent lag or a rolling mean covering the same window) without the lag/roll category as a whole being uninformative. Only one of the sixteen non-lag/roll features, \texttt{arrivals}, survives at this threshold -- reinforcing Section~\ref{sec:primary-results}'s finding that once recent occupancy history is available, most contextual features become close to redundant for a one-hour-ahead forecast.
+\textbf{Feature-selection variant.} Restricting the model to only the features whose mean importance across the Rashomon set (Section~\ref{sec:hyperparameter-results}) exceeds a fixed threshold -- applied uniformly to every feature, including lag/rolling ones, per Section~\ref{subsec:sparse-lasso-comparison} -- selected 7 of the 25 features at $\theta$=0.01: Test R\textsuperscript{2} = 0.8964, MAE = 5.566, RMSE = 6.919 (Table~\ref{tab:lasso-topfeatures-results}), a modest drop from the full 25-feature Lasso (R\textsuperscript{2} 0.9069, MAE 5.196). The 7 retained features are \texttt{lag\_1h}, \texttt{lag\_2h}, \texttt{lag\_24h}, \texttt{lag\_168h}, \texttt{roll\_mean\_4h}, \texttt{roll\_mean\_24h}, and \texttt{arrivals}, of which 6 keep a nonzero coefficient at the selected alpha ($\alpha$=0.03). Two individual lag features, \texttt{lag\_4h} and \texttt{lag\_8h}, and one rolling feature, \texttt{roll\_std\_24h}, all fail to individually clear the threshold despite belonging to the lag/rolling category that dominates accuracy overall (Section~\ref{sec:primary-results}) -- while \texttt{lag\_24h} and \texttt{lag\_168h} do survive. This supports the reading set out in Section~\ref{subsec:sparse-lasso-comparison}: a lag feature can be redundant with the rest of the retained history (an adjacent lag or a rolling mean covering the same window) without the lag/roll category as a whole being uninformative. Only one of the sixteen non-lag/roll features, \texttt{arrivals}, survives at this threshold -- reinforcing Section~\ref{sec:primary-results}'s finding that once recent occupancy history is available, most contextual features become close to redundant for a one-hour-ahead forecast.
+
+\begin{table}[htbp]
+\centering
+\caption{Lasso feature-selection variant vs the full 25-feature Lasso, test-set results, PRIMARY split.}
+\label{tab:lasso-topfeatures-results}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Model} & \textbf{Features} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{Test R\textsuperscript{2}} \\
+\midrule
+Full Lasso ($\alpha$=0.01) & 25 & 5.196 & 6.560 & 0.9069 \\
+Feature-selection variant ($\alpha$=0.03) & 7 (6 nonzero) & 5.566 & 6.919 & 0.8964 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Robustness Across Time Regimes}
 \label{sec:robustness-results}
 
-\textbf{COVID-19 split} (train 2014--2018, validate 2019, test 2020) -- no-lag baseline:
+\textbf{COVID-19 split} (train 2014--2018, validate 2019, test 2020) -- no-lag baseline (Table~\ref{tab:covid-baseline-results}):
 
 \begin{table}[htbp]
 \centering
@@ -285,7 +301,7 @@ Random Forest & 23.44 & 32.45 & $-1.3368$ \\
 \end{tabular}
 \end{table}
 
-With lag/rolling history added (same architecture as Section~\ref{sec:primary-results}):
+With lag/rolling history added (same architecture as Section~\ref{sec:primary-results}; Table~\ref{tab:covid-primary-results}):
 
 \begin{table}[htbp]
 \centering
@@ -301,7 +317,7 @@ Random Forest & 4.94 & 6.33 & 0.9110 \\
 \end{tabular}
 \end{table}
 
-\textbf{Post-COVID recovery split} (same train/validate window, test 2022--2024) -- no-lag baseline:
+\textbf{Post-COVID recovery split} (same train/validate window, test 2022--2024) -- no-lag baseline (Table~\ref{tab:postcovid-baseline-results}):
 
 \begin{table}[htbp]
 \centering
@@ -317,7 +333,7 @@ Random Forest & 17.92 & 21.97 & $-0.0876$ \\
 \end{tabular}
 \end{table}
 
-With lag/rolling history added:
+With lag/rolling history added (Table~\ref{tab:postcovid-primary-results}):
 
 \begin{table}[htbp]
 \centering
@@ -333,7 +349,7 @@ Random Forest & 5.10 & 6.52 & 0.9043 \\
 \end{tabular}
 \end{table}
 
-The no-lag baseline collapses under genuine structural change: both model families score \textit{negative} Test R\textsuperscript{2} on the COVID-19 onset year (worse than predicting the mean), and remain negative, though less severely, on the post-COVID recovery period. The full model with lag/rolling history recovers almost completely on both splits (Test R\textsuperscript{2} 0.90--0.91, comparable to the PRIMARY split's 0.91--0.91), showing that recent occupancy history -- not context alone -- is what keeps the model usable across a structural break, not merely a marginal improvement confined to stable periods. Expressed as the R\textsuperscript{2} gap between the full and baseline models on the same split:
+The no-lag baseline collapses under genuine structural change: both model families score \textit{negative} Test R\textsuperscript{2} on the COVID-19 onset year (worse than predicting the mean), and remain negative, though less severely, on the post-COVID recovery period. The full model with lag/rolling history recovers almost completely on both splits (Test R\textsuperscript{2} 0.90--0.91, comparable to the PRIMARY split's 0.91--0.91), showing that recent occupancy history -- not context alone -- is what keeps the model usable across a structural break, not merely a marginal improvement confined to stable periods. Expressed as the R\textsuperscript{2} gap between the full and baseline models on the same split (Table~\ref{tab:r2-gap-results}):
 
 \begin{table}[htbp]
 \centering
@@ -355,7 +371,7 @@ post-COVID (2022--24) & Random Forest & $-0.0876$ & 0.9043 & $+0.9919$ \\
 
 The gap is largest precisely where the baseline is weakest (COVID-19 onset, $+2.25$ to $+4.22$ R\textsuperscript{2}) and smallest on the comparatively stable PRIMARY split ($+0.42$ R\textsuperscript{2}) -- lagged/rolling occupancy history is not just helpful under normal conditions, it is what makes the model viable at all under a genuine regime shift.
 
-\textbf{Training-window comparison} (2017--2022 vs the 2014-start PRIMARY window, both tested on 2024):
+\textbf{Training-window comparison} (2017--2022 vs the 2014-start PRIMARY window, both tested on 2024; Table~\ref{tab:training-window-results}):
 
 \begin{table}[htbp]
 \centering
@@ -382,12 +398,12 @@ Within this 15-model Rashomon set, the single top-ranked feature is \texttt{lag\
 
 \textbf{COVID-19 split.} The best configuration here is \texttt{max\_depth=3, n\_estimators=700} (Test R\textsuperscript{2}=0.9210, MAE=4.66, RMSE=5.97; Train R\textsuperscript{2}=0.9890, gap 0.068). The Rashomon set is tighter on this split -- only 8 of 16 combinations qualify -- again splitting between \texttt{lag\_1h} and \texttt{lag\_2h} as the top-ranked feature (2 distinct top-1 features across the set). Spearman correlation is slightly lower but still high (mean 0.954, min 0.895, max 0.996), and per-hour prediction disagreement is smaller in absolute terms than on the PRIMARY split (mean range 1.82 patients, median 1.63, 95th percentile 3.57, maximum 11.05), with near-identical Pearson correlation (mean 0.9988).
 
-Taken together, both splits show a genuine but mild Rashomon effect: near-tied models (within 1\% Test R\textsuperscript{2} of the best) largely agree on which features drive their predictions and produce closely correlated forecasts, with the observed disagreement narrowing to a swap between two adjacent lag features rather than a broader reordering of feature importance. This is evidence of predictive multiplicity being present in this dataset, consistent with the framework reviewed in Chapter~\ref{chap:literature-review}, but not evidence of the more dramatic "many good models disagree substantially" scenario that framework also allows for.
+Taken together, both splits show a genuine but mild Rashomon effect: near-tied models agree closely on which features matter and produce closely correlated forecasts, with disagreement limited to a swap between two adjacent lag features rather than a broader reordering. This confirms predictive multiplicity is present in this dataset, consistent with the framework reviewed in Chapter~\ref{chap:literature-review} -- though not the more dramatic "many good models disagree substantially" scenario that framework also allows for.
 
 \section{Triage-Stratified Concurrent Census}
 \label{sec:triage-results}
 
-One XGBoost model per triage level, same PRIMARY split and architecture, own lag/rolling history per level (Section~\ref{sec:triage-stratified-census}):
+One XGBoost model per triage level, same PRIMARY split and architecture, own lag/rolling history per level (Section~\ref{sec:triage-stratified-census}; Table~\ref{tab:triage-results}):
 
 \begin{table}[htbp]
 \centering
@@ -431,7 +447,7 @@ Full 2024 test year & 8,784 & 228.77 & 411.60 \\
 \end{tabular}
 \end{table}
 
-By triage level, mean required reviews/hour: triage 2 = 174.4, triage 3 = 53.1, triage 4 = 1.3 -- triage 2's 10-minute review frequency dominates total required workload despite triage 3 carrying the larger raw concurrent census, since review frequency (set by the guideline) rather than census size is the primary driver here. Triage 1 and triage 5 are excluded from this calculation per the guideline (triage 1 receives 1:1 resuscitation care; triage 5 has no routine review requirement).
+The mean and maximum required-reviews figures for the full test year are given in Table~\ref{tab:required-reviews-vs-staffing}. By triage level, mean required reviews/hour: triage 2 = 174.4, triage 3 = 53.1, triage 4 = 1.3 -- triage 2's 10-minute review frequency dominates total required workload despite triage 3 carrying the larger raw concurrent census, since review frequency (set by the guideline) rather than census size is the primary driver here. Triage 1 and triage 5 are excluded from this calculation per the guideline (triage 1 receives 1:1 resuscitation care; triage 5 has no routine review requirement).
 
 \textbf{Nurse-FTE sensitivity} (required nurses = required reviews/hour $\times$ assumed minutes-per-review $\div$ 60, swept across two assumed durations -- 5 and 10 minutes per review -- since the EMEWS guideline \citep{doh2018} identifies that a review-duration figure was assessed during its own Phase~2 testing but never discloses its value; these two durations bound a plausible range rather than being derived from the guideline or fitted from data):
 
@@ -450,7 +466,7 @@ Full 2024 test year & 19.06 & 38.13 \\
 \end{tabular}
 \end{table}
 
-By triage level (required nurses/hour): triage 2 = 14.54 (@5 min) / 29.07 (@10 min); triage 3 = 4.42 / 8.85; triage 4 = 0.10 / 0.21. No nursing-specific staffing figure exists anywhere in this project's data (Section~\ref{sec:discussion-missing-redundant-features}), so these figures are reported as the guideline-implied nursing workload on its own terms, not compared against an actual-staffing baseline.
+The full-test-year sensitivity figures are given in Table~\ref{tab:nurse-fte-sensitivity-results}. By triage level (required nurses/hour): triage 2 = 14.54 (@5 min) / 29.07 (@10 min); triage 3 = 4.42 / 8.85; triage 4 = 0.10 / 0.21. No nursing-specific staffing figure exists anywhere in this project's data (Section~\ref{sec:discussion-missing-redundant-features}), so these figures are reported as the guideline-implied nursing workload on its own terms, not compared against an actual-staffing baseline.
 
 \bigskip
 \noindent\textit{Draft v1 -- [date]. Written directly from a single complete pipeline run (32 steps, \textasciitilde36.4 minutes) rather than recomputed; every figure above should be traceable to the corresponding saved model output described in Chapter~\ref{chap:methodology}. Section~\ref{sec:eda-results}'s EDA figures are the one exception to "taken from the pipeline log": they were computed directly from the same run's underlying raw, staffing, and processed merged/hourly data rather than the terminal output, since the EDA step's own console output wasn't part of the pasted log -- the two cross-checks against Chapter~\ref{chap:methodology}'s stated figures (94.46\% direct-merge missingness, 67.8\% backfill-validation match rate) both reproduced exactly, which is good evidence this is the same data the rest of the chapter describes. The Lasso feature-selection variant's numbers (Section~\ref{sec:lasso-results}, $\theta$=0.01, 7/25 features) come from an earlier confirmed run rather than this specific pipeline run, since that step is not currently wired into the main pipeline run -- worth re-running alongside the rest of the pipeline before final submission so every number in this chapter traces to the same run. As with Chapters~\ref{ch:introduction}--\ref{chap:methodology}, please sanity-check the interpretive claims (e.g. "nonlinear interaction structure," "genuine weekly demand cycle") against your own reading before treating them as final -- the numbers themselves are taken directly from the logs, but the surrounding interpretation is a first pass, not yet reviewed by you or Alison.}

@@ -18,7 +18,14 @@ This opens the dashboard in your browser (usually http://localhost:8501).
 ## Sections
 
 **Overview** - summary of the last full `src/main.py` pipeline run (from
-`logs/run_metadata_*.json`), plus a description of the two sections below.
+`logs/run_metadata_*.json`), plus a description of the sections below.
+
+**Dataset Overview** - one tab per underlying dataset (raw patient-level
+attendances, real staff rota, backfilled staffing, and the merged hourly
+dataset). Shows row/column counts, date range, missingness, and a preview,
+computed live from `data/` when it's present; falls back to the known
+figures from the thesis when `data/` isn't available (e.g. a public,
+EDA-only deployment with no `gdrive_data_file_id` secret configured).
 
 **EDA Explorer** - pick a dataset stage (raw patient data, staffing,
 merged dataset, hourly occupancy) from a dropdown, then pick a specific plot

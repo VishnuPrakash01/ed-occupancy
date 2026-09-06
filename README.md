@@ -99,12 +99,15 @@ file gets regenerated.
 
 ## Publishing the dashboard
 
-The dashboard (`dashboard/app.py`) has two views: **EDA Explorer**, which
-just browses the committed `plots/` images and works on any deployment with
-no setup, and **Model Runner**, which re-executes the actual pipeline
-scripts live and therefore needs `data/` present on the server - which
-isn't committed here (see **Data** above). To publish the full dashboard,
-including Model Runner, without ever putting the dataset in git:
+The dashboard (`dashboard/app.py`) has four views: **Overview** (last
+pipeline-run metadata), **Dataset Overview** (live stats on the four
+underlying datasets, with a thesis-figure fallback when `data/` isn't
+present), **EDA Explorer** (browses the committed `plots/` images and works
+on any deployment with no setup), and **Model Runner** (re-executes the
+actual pipeline scripts live and therefore needs `data/` present on the
+server - which isn't committed here, see **Data** above). To publish the
+full dashboard, including Model Runner and live Dataset Overview stats,
+without ever putting the dataset in git:
 
 1. **Archive the data.** Zip your local `data/` folder (`data.zip`).
 2. **Upload it to Google Drive**, then share it as *Anyone with the
@@ -131,9 +134,13 @@ If you'd rather not host the dataset at all, the EDA Explorer view alone
 (no secret needed) still gives a public read-only browsing experience of
 every plot in the pipeline.
 
-## Current status / what's next
+## Current status
 
-`MDs/Project_Memory.md` is the living tracker for this project - decisions,
-completed experiments with real numbers, open action items, and supervisor
-meeting outcomes are all logged there chronologically. Start there for
-context on where things stand.
+The thesis was submitted (14 August 2026) and successfully defended at viva
+(24 August 2026). The pipeline, dashboard, and thesis chapters in this repo
+reflect the final submitted version.
+
+`MDs/Project_Memory.md` is the living tracker kept throughout the project -
+decisions, completed experiments with real numbers, open action items, and
+supervisor meeting outcomes are logged there chronologically, for anyone
+wanting the full history behind the choices made in the final thesis.

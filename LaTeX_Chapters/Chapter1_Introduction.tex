@@ -44,7 +44,7 @@ Nature & Supervisor-provided synthetic reconstruction of real UHL attendance str
 \end{tabular}
 \end{table}
 
-The core methodological challenge is immediately apparent from these two windows: the patient dataset spans eleven years, while the real staffing data spans about six months. Any model that wants to relate demand (patients) to supply (staffing) across the full 2014--2024 period therefore needs a staffing value for approximately 95\% of that period for which no real observation exists. This same challenge, and the backfilling procedure used to resolve it, is detailed fully in Chapter~3.
+The core methodological challenge is immediately apparent from these two windows (Table~\ref{tab:dataset-comparison}): the patient dataset spans eleven years, while the real staffing data spans about six months. Any model that wants to relate demand (patients) to supply (staffing) across the full 2014--2024 period therefore needs a staffing value for approximately 95\% of that period for which no real observation exists. This same challenge, and the backfilling procedure used to resolve it, is detailed fully in Chapter~3.
 Individually, each dataset describes only one side of the problem — demand (patients) or supply (staff). The central contribution of this work is to bring these two sides together into a single hourly time series that can be modelled jointly.
 Initially, this thesis was started as a study to predict patient-level outcomes, specifically Time-to-Triage (TTT) and time-to-clinical (TTC), using patient and operational characteristics. However, as the research evolved, the focus shifted towards a more operationally meaningful problem. Instead of predicting delays after they occur, the thesis addresses a forward-looking question: given a particular level of patient demand, how many staff are required, hour by hour, to maintain Time-to-Clinician within an acceptable range? This shift reframes the modelling objective from predicting individual patient waiting times to forecasting system-level emergency department pressure that can be used to guide staffing decisions in advance. By estimating future occupancy and demand patterns, the proposed approach aims to support proactive workforce planning, helping to prevent excessive delays rather than simply explaining them after they have occurred.
 \section{Artificial Intelligence and Machine Learning in Healthcare}
@@ -72,5 +72,17 @@ To achieve this aim, the thesis pursues the following objectives:
     \item \textbf{Exploratory data analysis:} Analyse the raw, generated, and merged datasets to identify trends in TTC, TTT, staffing, and occupancy across 2014--2024, including the effects of major structural changes such as COVID-19 and ED policy changes.
     \item \textbf{Baseline modelling:} Develop XGBoost and Random Forest models to predict TTC and TTT from patient-level features, establishing a baseline and identifying the main drivers of delay.
     \item \textbf{Occupancy forecasting:} Develop an XGBoost and Random Forest model to forecast hourly ED occupancy using historical occupancy, staffing levels, rolling statistics, and demand-related features, evaluated using a chronological train/validation/test split (2014--2022 / 2023 / 2024).
-    \item \textbf{Staffing recommendations:} Translate occupancy forecasts and model interpretation into practical recommendations on staffing levels required to maintain acceptable Time-to-Clinician (TTC).
+    \item \textbf{Staffing-relevant workload translation:} Translate occupancy forecasts and model interpretation into a guideline-referenced, staffing-relevant workload indicator aimed at supporting acceptable Time-to-Clinician (TTC), rather than a staffing requirement validated against actual nursing levels.
+\end{itemize}
+
+\section{Research Questions}
+\label{sec:introduction-research-questions}
+
+The objectives above are pursued through four research questions:
+
+\begin{itemize}
+  \item \textbf{RQ1.} Can hourly Emergency Department occupancy be accurately forecast one hour ahead using historical occupancy and operational context? (Section~\ref{sec:primary-results})
+  \item \textbf{RQ2.} How much additional predictive value does recent occupancy history provide compared with contextual and demand-related features alone? (Sections~\ref{sec:baseline-results}--\ref{sec:primary-results})
+  \item \textbf{RQ3.} Are the predictive relationships stable across alternative temporal regimes and near-optimal model configurations? (Sections~\ref{sec:robustness-results}, \ref{sec:hyperparameter-results})
+  \item \textbf{RQ4.} Can triage-stratified occupancy forecasts be translated into a guideline-referenced, staffing-relevant workload indicator? (Sections~\ref{sec:triage-results}--\ref{sec:staffing-gap-results})
 \end{itemize}

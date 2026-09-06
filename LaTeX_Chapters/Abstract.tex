@@ -31,55 +31,39 @@
 % ============================================================
 
 Emergency Department (ED) overcrowding is commonly measured through
-patient-level wait-time metrics such as time-to-triage (TTT) and
-time-to-clinician (TTC), yet these are only observable after a patient has
-already waited -- they cannot be used to anticipate staffing need ahead of
-time. This thesis investigates whether hourly ED occupancy can instead be
-forecast one hour ahead from historical patterns, and whether that forecast
-can be translated into an operationally interpretable staffing indicator.
+wait-time metrics such as time-to-clinician (TTC), observable only after
+a patient has waited. This thesis investigates
+whether hourly ED occupancy can instead be forecast one hour ahead and
+translated into an interpretable staffing indicator.
 
 Patient-level attendance records from University Hospital Limerick
 (777,176 records, 2014--2024) were integrated with a six-month real staff
-rota extract, backfilled across the full study period, into a single
-coherent hourly dataset of 96,473 rows, resolving an eleven-year/six-month
-coverage mismatch between the two source datasets. An hourly occupancy
-measure was reconstructed from raw arrival and departure timestamps via a
-sweep-line algorithm and validated against the real-rota overlap window
-(67.8\% exact match, mean absolute difference 0.115). Baseline models
-predicting TTC and TTT directly from patient-level features explained only
-a moderate share of TTC variance (R\textsuperscript{2} 0.21--0.30) and
-almost none of TTT variance (R\textsuperscript{2} $\leq$ 0.005), motivating
-a reframing of the problem toward occupancy forecasting.
+rota extract, backfilled across the study period, into a single hourly
+dataset of 96,473 rows, with occupancy reconstructed via a sweep-line
+algorithm and validated against the real-rota overlap window (67.8\%
+exact match). Baseline models predicting TTC from patient-level features
+explained only a moderate share of its variance, motivating this
+reframing.
 
 An XGBoost model extended with lagged and rolling occupancy history
 achieves a Test R\textsuperscript{2} of 0.9131 on a held-out 2024 test
-year, against 0.4918 for a context-only baseline of the same architecture;
-Random Forest and Lasso variants reach comparable accuracy (Test
-R\textsuperscript{2} 0.9147 and 0.9069). This accuracy is robust across a
-COVID-19-onset split and a post-COVID recovery split, and a 16-configuration
-hyperparameter sweep produces a Rashomon set of models that agree closely
-on both feature importance and predictions. A triage-stratified extension
-forecasts concurrent census per triage level with Test R\textsuperscript{2}
-of 0.86--0.89 for the two highest-volume triage levels. Applying the EMEWS
-guideline's review-frequency requirements to these forecasts yields a mean
-of approximately 229 required nurse reviews per hour across the 2024 test
-year, corresponding to an estimated 19--38 whole-time-equivalent nurses
-depending on assumed review duration -- a guideline-implied workload
-figure, not a staffing recommendation validated against actual nursing
-levels, since no nursing-specific staffing record exists in the underlying
-data.
+year, against 0.4918 for a context-only baseline; Random Forest and Lasso
+variants reach comparable accuracy (0.9147 and 0.9069). This accuracy
+remains robust across COVID-19-onset and post-COVID splits, and a
+triage-stratified extension forecasts concurrent census per level with
+Test R\textsuperscript{2} of 0.86--0.89 for the two busiest levels.
+Applying the EMEWS guideline's review-frequency requirements yields
+19--38 whole-time-equivalent nurses depending on assumed review duration
+-- a guideline-implied workload figure, not a validated staffing
+recommendation.
 
-The results show that recent occupancy history, rather than contextual or
-calendar features, is the dominant source of predictive signal for
-short-horizon ED occupancy forecasting, and that this dominance holds under
-genuine structural change. The thesis delivers a reproducible pipeline --
-including an interactive dashboard -- that turns hourly occupancy forecasts
-into an EMEWS-referenced staffing indicator, reframing the underlying
-question from ``how long did patients wait'' to ``how many staff are
+Recent occupancy history, rather than contextual features, is the
+dominant source of predictive signal for this task. The thesis delivers a
+reproducible pipeline -- including an interactive dashboard -- reframing
+the question from ``how long did patients wait'' to ``how many staff are
 needed, and when.''
 
 \vspace{1em}
 \noindent\textbf{Keywords:} Emergency Department occupancy forecasting;
 hospital staffing prediction; time series forecasting; XGBoost; Random
-Forest; time-to-clinician; time-to-triage; EMEWS guideline; healthcare
-analytics; predictive modelling
+Forest; EMEWS guideline; predictive modelling

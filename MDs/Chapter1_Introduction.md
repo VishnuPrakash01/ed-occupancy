@@ -9,7 +9,17 @@ This thesis is concerned with University Hospital Limerick (UHL), the sole Model
 - **Synthetic patient-level attendance data.** A supervisor-provided dataset of 777,176 individual ED attendance records covering 2014–2024, constructed to statistically reproduce the structure of real UHL ED attendances (arrival and departure timestamps, triage-relevant fields, admission outcome) without using or exposing real-time data.
 - **ROTA staff allocation data.** Real staff-hour records derived from the hospital's staff rota, covering a much shorter window: 8 July 2024 to 5 January 2025 (roughly six months). This is the only period for which genuine, observed staffing levels exist.
 
-The core methodological challenge is immediately apparent from these two windows: the patient dataset spans eleven years, while the real staffing data spans about six months. Any model that wants to relate demand (patients) to supply (staffing) across the full 2014–2024 period therefore needs a staffing value for approximately 95% of that period for which no real observation exists. This same challenge, and the backfilling procedure used to resolve it, is detailed fully in Chapter 3 (Section 3.1).
+| | Synthetic patient-level attendance data | ROTA staff allocation data |
+|---|---|---|
+| Date range | 1 Jan 2014 – 31 Dec 2024 (11 years) | 8 Jul 2024 – 5 Jan 2025 (~6 months) |
+| Granularity | Individual attendance record (arrival/departure timestamp) | Daily staff headcount |
+| Size | 777,176 records | 182 days |
+| What it measures | Demand: arrivals, departures, triage category, admission outcome | Supply: number of distinct staff working per day |
+| Nature | Supervisor-provided synthetic reconstruction of real UHL attendance structure | Real, observed rota data |
+
+*Table 1.1: The two source datasets underpinning this thesis, compared directly. The eleven-year/six-month mismatch between them is the core methodological challenge motivating the staffing backfill described in Chapter 3.*
+
+The core methodological challenge is immediately apparent from these two windows (Table 1.1, above): the patient dataset spans eleven years, while the real staffing data spans about six months. Any model that wants to relate demand (patients) to supply (staffing) across the full 2014–2024 period therefore needs a staffing value for approximately 95% of that period for which no real observation exists. This same challenge, and the backfilling procedure used to resolve it, is detailed fully in Chapter 3 (Section 3.1).
 
 Individually, each dataset describes only one side of the problem — demand (patients) or supply (staff). The central contribution of this work is to bring these two sides together into a single hourly time series that can be modelled jointly.
 
@@ -57,7 +67,16 @@ To achieve this aim, the thesis pursues the following objectives:
 4. **Baseline (secondary) modelling.** Train and evaluate XGBoost and Random Forest models predicting TTC and TTT directly from patient-level features, in order to identify the strongest patient-level drivers of delay and to establish a performance baseline against which the occupancy-based approach can be compared.
 5. **Primary occupancy model.** Develop an XGBoost model that forecasts ED occupancy one hour ahead using lagged occupancy, rolling statistics, staffing levels, and demand signals, trained and evaluated using a time-based (not random) train/validation/test split across 2014–2022 / 2023 / 2024.
 6. **Robustness check across time regimes.** Re-implement the occupancy model on the 2014–2019 sub-period (pre-COVID) and compare its performance and feature importance against the full 2014–2024 model, to assess how sensitive the approach is to the structural changes introduced during and after the pandemic.
-7. **Translation to staffing recommendations.** Interpret model outputs — particularly feature importance and predicted occupancy under varying staffing scenarios — to draw practical conclusions about the staffing levels needed to keep occupancy, and by extension TTC, within acceptable bounds.
+7. **Translation to a staffing-relevant workload indicator.** Interpret model outputs — particularly feature importance and predicted occupancy under varying staffing scenarios — to derive a guideline-referenced, staffing-relevant workload indicator aimed at keeping occupancy, and by extension TTC, within acceptable bounds, rather than a staffing requirement validated against actual nursing levels.
+
+### Research Questions
+
+The objectives above are pursued through four research questions:
+
+1. **RQ1.** Can hourly Emergency Department occupancy be accurately forecast one hour ahead using historical occupancy and operational context? (Section 4.4)
+2. **RQ2.** How much additional predictive value does recent occupancy history provide compared with contextual and demand-related features alone? (Sections 4.3–4.4)
+3. **RQ3.** Are the predictive relationships stable across alternative temporal regimes and near-optimal model configurations? (Sections 4.6, 4.7)
+4. **RQ4.** Can triage-stratified occupancy forecasts be translated into a guideline-referenced, staffing-relevant workload indicator? (Sections 4.8–4.9)
 
 ## 1.4 Conclusion
 
