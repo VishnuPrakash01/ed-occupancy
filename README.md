@@ -1,4 +1,4 @@
-# ED Occupancy & Staffing Analytics — Master's Thesis
+# ED Occupancy & Staffing Analytics
 
 Reproducible pipeline for a master's thesis project (University Hospital
 Limerick / HSE Mid West) that reconstructs hourly Emergency Department
@@ -70,9 +70,6 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Developed against Python 3.14.5; see `requirements.txt` for exact package
-versions.
-
 ## Running the pipeline
 
 ```bash
@@ -139,8 +136,3 @@ every plot in the pipeline.
 The thesis was submitted (14 August 2026) and successfully defended at viva
 (24 August 2026). The pipeline, dashboard, and thesis chapters in this repo
 reflect the final submitted version.
-
-`MDs/Project_Memory.md` is the living tracker kept throughout the project -
-decisions, completed experiments with real numbers, open action items, and
-supervisor meeting outcomes are logged there chronologically, for anyone
-wanting the full history behind the choices made in the final thesis.
